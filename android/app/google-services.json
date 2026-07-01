@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "389923042806",
+    "project_id": "to-dolist-b51f5",
+    "storage_bucket": "to-dolist-b51f5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:389923042806:android:7150c49a03887b560e43d7",
+        "android_client_info": {
+          "package_name": "com.lmtech.voca"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyADMYA8AdrY8ErOwn5DJYP1E8-ZQg1IBuk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

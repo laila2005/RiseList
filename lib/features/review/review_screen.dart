@@ -1,0 +1,348 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/utils/formatting.dart';
+import '../../models/enums.dart';
+import '../../models/parsed_task_draft.dart';
+import '../../models/subtask.dart';
+import '../../models/task.dart';
+import '../../providers/app_providers.dart';
+import '../../widgets/category_chip.dart';
+import '../tasks/task_controller.dart';
+import 'review_args.dart';
+
+class ReviewScreen extends ConsumerStatefulWidget {
+  const ReviewScreen({super.key, required this.args});
+  final ReviewArgs args;
+
+  @override
+  ConsumerState<ReviewScreen> createState() => _ReviewScreenState();
+}
+
+class _ReviewScreenState extends ConsumerState<ReviewScreen> {
+  late List<ParsedTaskDraft> _drafts;
+  bool _saving = false;
+  final FlutterTts _tts = FlutterTts();
+
+  @override
+  void initState() {
+    super.initState();
+    _drafts = [...widget.args.drafts];
+    _speakSummary();
+  }
+
+  Future<void> _speakSummary() async {
+    if (_drafts.isEmpty) return;
+    final text = "Got it! I've organized ${_drafts.length} tasks for you.";
+    await _tts.setLanguage("en-US");
+    await _tts.setSpeechRate(0.5);
+    await _tts.speak(text);
+  }
+
+  @override
+  void dispose() {
+    _tts.stop();
+    super.dispose();
+  }
+
+  Future<void> _confirm() async {
+    if (_drafts.isEmpty) {
+      context.go('/');
+      return;
+    }
+    setState(() => _saving = true);
+    final now = DateTime.now();
+    final tasks = <Task>[];
+    for (var i = 0; i < _drafts.length; i++) {
+      final d = _drafts[i];
+      tasks.add(Task(
+        title: d.title,
+        notes: d.notes,
+        category: d.category,
+        priority: d.priority,
+        order: d.order == 0 ? i : d.order,
+        subtasks: d.subtasks.map((s) => Subtask(title: s)).toList(),
+        scheduledStart: d.scheduledStartDate,
+        estimatedMinutes: d.estimatedMinutes,
+        status: d.isDone ? TaskStatus.done : TaskStatus.pending,
+        completedAt: d.isDone ? (d.scheduledStartDate ?? now) : null,
+        createdVia: CreatedVia.voice,
+        createdAt: now,
+      ));
+    }
+    await ref.read(taskControllerProvider).createMany(tasks);
+    if (!mounted) return;
+    context.go('/');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${tasks.length} tasks added to your day 🎯'),
+        backgroundColor: AppColors.success,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final categories = ref.watch(categoriesProvider).value ?? const [];
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Confirm your day'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => context.go('/'),
+        ),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+            child: Row(
+              children: [
+                const Icon(Icons.auto_awesome_rounded,
+                    color: AppColors.primary, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'I found ${_drafts.length} task${_drafts.length == 1 ? '' : 's'}. '
+                    'Tweak anything, then confirm.',
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _drafts.isEmpty
+                ? const Center(child: Text('No tasks to add.'))
+                : ReorderableListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+                    itemCount: _drafts.length,
+                    onReorder: (oldI, newI) => setState(() {
+                      if (newI > oldI) newI--;
+                      final item = _drafts.removeAt(oldI);
+                      _drafts.insert(newI, item);
+                    }),
+                    itemBuilder: (context, i) {
+                      final d = _drafts[i];
+                      return Padding(
+                        key: ValueKey('draft_${i}_${d.title}'),
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _DraftCard(
+                          draft: d,
+                          color: colorForCategory(
+                              d.category, List.castFrom(categories)),
+                          categoryNames: categories.isEmpty
+                              ? const ['University', 'Work', 'Personal']
+                              : categories.map((c) => c.name).toList(),
+                          onChanged: (nd) => setState(() => _drafts[i] = nd),
+                          onDelete: () => setState(() => _drafts.removeAt(i)),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+      bottomSheet: Container(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: FilledButton.icon(
+          onPressed: _saving ? null : _confirm,
+          icon: _saving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white))
+              : const Icon(Icons.check_rounded),
+          label: Text(_saving
+              ? 'Saving…'
+              : 'Add ${_drafts.length} task${_drafts.length == 1 ? '' : 's'}'),
+        ),
+      ),
+    );
+  }
+}
+
+class _DraftCard extends StatelessWidget {
+  const _DraftCard({
+    required this.draft,
+    required this.color,
+    required this.categoryNames,
+    required this.onChanged,
+    required this.onDelete,
+  });
+
+  final ParsedTaskDraft draft;
+  final Color color;
+  final List<String> categoryNames;
+  final ValueChanged<ParsedTaskDraft> onChanged;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.drag_indicator_rounded,
+                    color: Colors.grey.shade400, size: 20),
+                if (draft.isDone)
+                  const Padding(
+                    padding: EdgeInsets.only(right: 8.0, left: 4.0),
+                    child: Icon(Icons.check_circle_rounded, color: AppColors.success, size: 20),
+                  ),
+                Expanded(
+                  child: TextFormField(
+                    initialValue: draft.title,
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    style: const TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w600),
+                    onChanged: (v) => onChanged(draft.copyWith(title: v)),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline_rounded,
+                      color: AppColors.danger),
+                  onPressed: onDelete,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _PriorityPicker(
+                  priority: draft.priority,
+                  onChanged: (p) => onChanged(draft.copyWith(priority: p)),
+                ),
+                _CategoryPicker(
+                  value: draft.category,
+                  options: categoryNames,
+                  color: color,
+                  onChanged: (c) => onChanged(draft.copyWith(category: c)),
+                ),
+                _TimePicker(
+                  value: draft.scheduledStartDate,
+                  onChanged: (dt) => onChanged(draft.copyWith(
+                      scheduledStart: dt?.toIso8601String())),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PriorityPicker extends StatelessWidget {
+  const _PriorityPicker({required this.priority, required this.onChanged});
+  final int priority;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<int>(
+      onSelected: onChanged,
+      itemBuilder: (_) => const [
+        PopupMenuItem(value: 1, child: Text('High priority')),
+        PopupMenuItem(value: 2, child: Text('Medium priority')),
+        PopupMenuItem(value: 3, child: Text('Low priority')),
+      ],
+      child: _pill(
+        Icons.flag_rounded,
+        priority.priorityLabel,
+        Fmt.priorityColor(priority),
+      ),
+    );
+  }
+}
+
+class _CategoryPicker extends StatelessWidget {
+  const _CategoryPicker({
+    required this.value,
+    required this.options,
+    required this.color,
+    required this.onChanged,
+  });
+  final String value;
+  final List<String> options;
+  final Color color;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<String>(
+      onSelected: onChanged,
+      itemBuilder: (_) =>
+          options.map((o) => PopupMenuItem(value: o, child: Text(o))).toList(),
+      child: _pill(Icons.label_rounded, value, color),
+    );
+  }
+}
+
+class _TimePicker extends StatelessWidget {
+  const _TimePicker({required this.value, required this.onChanged});
+  final DateTime? value;
+  final ValueChanged<DateTime?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () async {
+        final now = DateTime.now();
+        final base = value ?? now;
+        final picked = await showTimePicker(
+          context: context,
+          initialTime: TimeOfDay.fromDateTime(base),
+        );
+        if (picked != null) {
+          onChanged(DateTime(
+              base.year, base.month, base.day, picked.hour, picked.minute));
+        }
+      },
+      child: _pill(
+        Icons.schedule_rounded,
+        value == null ? 'Set time' : Fmt.time(value),
+        AppColors.primary,
+      ),
+    );
+  }
+}
+
+Widget _pill(IconData icon, String text, Color color) {
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 4),
+        Text(text,
+            style: TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w600, color: color)),
+      ],
+    ),
+  );
+}

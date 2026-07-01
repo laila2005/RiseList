@@ -1,0 +1,143 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../models/task.dart';
+import '../models/task_category.dart';
+import 'firebase_providers.dart';
+
+/// All Firestore reads/writes for tasks, categories, profile, and streaks.
+class FirestoreService {
+  FirestoreService(this._db);
+
+  final FirebaseFirestore _db;
+
+  DocumentReference<Map<String, dynamic>> _userRef(String uid) =>
+      _db.collection('users').doc(uid);
+
+  CollectionReference<Map<String, dynamic>> _tasksRef(String uid) =>
+      _userRef(uid).collection('tasks');
+
+  CollectionReference<Map<String, dynamic>> _categoriesRef(String uid) =>
+      _userRef(uid).collection('categories');
+
+  // ---- Tasks ----
+
+  Stream<List<Task>> watchTasks(String uid) {
+    return _tasksRef(uid)
+        .orderBy('order')
+        .snapshots()
+        .map((snap) => snap.docs.map(_taskFromDoc).toList());
+  }
+
+  Task _taskFromDoc(QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
+      Task.fromJson(doc.data()).copyWith(id: doc.id);
+
+  Future<String> addTask(String uid, Task task) async {
+    final ref = await _tasksRef(uid).add(task.toJson());
+    return ref.id;
+  }
+
+  /// Writes a batch of tasks (used after voice parsing). Returns the new ids.
+  Future<List<String>> addTasks(String uid, List<Task> tasks) async {
+    final batch = _db.batch();
+    final ids = <String>[];
+    for (final task in tasks) {
+      final ref = _tasksRef(uid).doc();
+      ids.add(ref.id);
+      batch.set(ref, task.toJson());
+    }
+    await batch.commit();
+    return ids;
+  }
+
+  Future<void> updateTasksBatch(String uid, List<Task> tasks) async {
+    final batch = _db.batch();
+    for (final task in tasks) {
+      final ref = _tasksRef(uid).doc(task.id);
+      batch.update(ref, task.toJson());
+    }
+    await batch.commit();
+  }
+
+  Future<void> updateTask(String uid, Task task) =>
+      _tasksRef(uid).doc(task.id).update(task.toJson());
+
+  Future<void> deleteTask(String uid, String taskId) =>
+      _tasksRef(uid).doc(taskId).delete();
+
+  /// Toggle completion. On completion, also advances the streak.
+  Future<void> setCompleted(String uid, Task task, bool done) async {
+    await _tasksRef(uid).doc(task.id).update({
+      'status': done ? 'done' : 'pending',
+      'completedAt': done ? FieldValue.serverTimestamp() : null,
+    });
+    if (done) await _advanceStreak(uid);
+  }
+
+  Future<void> _advanceStreak(String uid) async {
+    final ref = _userRef(uid);
+    await _db.runTransaction((tx) async {
+      final snap = await tx.get(ref);
+      final data = snap.data() ?? {};
+      final today = _dateOnly(DateTime.now());
+      final lastTs = data['lastCompletedDate'] as Timestamp?;
+      final last = lastTs == null ? null : _dateOnly(lastTs.toDate());
+
+      var streak = (data['currentStreak'] as int?) ?? 0;
+      var longest = (data['longestStreak'] as int?) ?? 0;
+
+      if (last == null) {
+        streak = 1;
+      } else {
+        final diff = today.difference(last).inDays;
+        if (diff == 0) {
+          return; // already counted today
+        } else if (diff == 1) {
+          streak += 1;
+        } else {
+          streak = 1; // missed a day, reset
+        }
+      }
+      if (streak > longest) longest = streak;
+
+      tx.update(ref, {
+        'currentStreak': streak,
+        'longestStreak': longest,
+        'lastCompletedDate': Timestamp.fromDate(today),
+      });
+    });
+  }
+
+  // ---- Categories ----
+
+  Stream<List<TaskCategory>> watchCategories(String uid) {
+    return _categoriesRef(uid).snapshots().map(
+          (snap) => snap.docs
+              .map((d) => TaskCategory.fromJson(d.data()).copyWith(id: d.id))
+              .toList(),
+        );
+  }
+
+  Future<void> addCategory(String uid, TaskCategory category) =>
+      _categoriesRef(uid).add(category.toJson());
+
+  Future<void> deleteCategory(String uid, String categoryId) =>
+      _categoriesRef(uid).doc(categoryId).delete();
+
+  // ---- User document (profile + settings) ----
+
+  Stream<Map<String, dynamic>?> watchUserDoc(String uid) =>
+      _userRef(uid).snapshots().map((d) => d.data());
+
+  Future<void> updateSettings(String uid, Map<String, dynamic> settings) =>
+      _userRef(uid).update({'settings': settings});
+
+  Future<void> updateProfileName(String uid, String name) =>
+      _userRef(uid).update({'name': name});
+
+  static DateTime _dateOnly(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
+}
+
+final firestoreServiceProvider = Provider<FirestoreService>(
+  (ref) => FirestoreService(ref.watch(firestoreProvider)),
+);
