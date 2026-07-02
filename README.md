@@ -1,4 +1,4 @@
-# Voca 🎙️ — Speak your day, we organize it
+# QuickNote 🎙️ — Speak your day, we organize it
 
 A voice-powered to-do app built in **Flutter** for a university student who also works a
 job. Every morning you talk through what you need to do; Voca uses **AI** to turn your
