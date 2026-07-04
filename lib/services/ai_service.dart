@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,6 +82,23 @@ class AiService {
     );
   }
 
+  /// Breaks down a complex task into 3-5 actionable subtasks using the existing parse endpoint.
+  Future<List<String>> breakDownTask(String title) async {
+    final transcript = 'I am a user. Please break down my task into 3 to 5 small, actionable subtasks. My task is: "$title". '
+        'You MUST return exactly ONE task with the title "$title". YOU MUST FILL ITS "subtasks" ARRAY with 3 to 5 strings. '
+        'THIS IS CRITICAL. DO NOT put the subtasks in the notes field. DO NOT return an empty subtasks array.';
+    
+    final drafts = await parseTranscript(
+      transcript: transcript,
+      categories: ['Personal'],
+    );
+    
+    if (drafts.isNotEmpty && drafts.first.subtasks.isNotEmpty) {
+      return drafts.first.subtasks;
+    }
+    return [];
+  }
+
   Future<List<ParsedTaskDraft>> _post(
     Map<String, dynamic> payload, {
     Duration timeout = const Duration(seconds: 60),
@@ -96,16 +114,40 @@ class AiService {
       payload['customGeminiKey'] = customGeminiKey;
     }
 
-    final resp = await _client
-        .post(
-          Uri.parse(AppConfig.aiEndpoint),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ${AppConfig.aiToken}',
-          },
-          body: jsonEncode(payload),
-        )
-        .timeout(timeout);
+    final uri = Uri.parse(AppConfig.aiEndpoint);
+    final headers = {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ${AppConfig.aiToken}',
+    };
+    final encoded = jsonEncode(payload);
+
+    // One automatic retry on transient failures (timeout, network drop, 5xx) —
+    // the difference between a lost morning brain-dump and a smooth one.
+    http.Response? resp;
+    Object? lastError;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final r =
+            await _client.post(uri, headers: headers, body: encoded).timeout(timeout);
+        if (r.statusCode >= 500 && attempt == 0) {
+          await Future<void>.delayed(const Duration(seconds: 2));
+          continue;
+        }
+        resp = r;
+        break;
+      } on TimeoutException catch (e) {
+        lastError = e;
+      } on http.ClientException catch (e) {
+        lastError = e;
+      } catch (e) {
+        lastError = e;
+      }
+      if (attempt == 0) await Future<void>.delayed(const Duration(seconds: 2));
+    }
+
+    if (resp == null) {
+      throw Exception('NETWORK_ERROR: $lastError');
+    }
 
     if (resp.statusCode != 200) {
       if (resp.body.contains('"status":429') || resp.body.contains('"status": 429')) {

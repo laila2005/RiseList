@@ -19,12 +19,16 @@ _RecurrenceRule _$RecurrenceRuleFromJson(Map<String, dynamic> json) =>
               ?.map((e) => (e as num).toInt())
               .toList() ??
           const [],
+      endDate: json['endDate'] == null
+          ? null
+          : DateTime.parse(json['endDate'] as String),
     );
 
 Map<String, dynamic> _$RecurrenceRuleToJson(_RecurrenceRule instance) =>
     <String, dynamic>{
       'frequency': _$RecurrenceFrequencyEnumMap[instance.frequency]!,
       'weekdays': instance.weekdays,
+      'endDate': instance.endDate?.toIso8601String(),
     };
 
 const _$RecurrenceFrequencyEnumMap = {

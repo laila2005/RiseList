@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$RecurrenceRule {
 
- RecurrenceFrequency get frequency; List<int> get weekdays;
+ RecurrenceFrequency get frequency; List<int> get weekdays;// Optional last day the task repeats. Null = repeats indefinitely.
+ DateTime? get endDate;
 /// Create a copy of RecurrenceRule
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +29,16 @@ $RecurrenceRuleCopyWith<RecurrenceRule> get copyWith => _$RecurrenceRuleCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecurrenceRule&&(identical(other.frequency, frequency) || other.frequency == frequency)&&const DeepCollectionEquality().equals(other.weekdays, weekdays));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecurrenceRule&&(identical(other.frequency, frequency) || other.frequency == frequency)&&const DeepCollectionEquality().equals(other.weekdays, weekdays)&&(identical(other.endDate, endDate) || other.endDate == endDate));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,frequency,const DeepCollectionEquality().hash(weekdays));
+int get hashCode => Object.hash(runtimeType,frequency,const DeepCollectionEquality().hash(weekdays),endDate);
 
 @override
 String toString() {
-  return 'RecurrenceRule(frequency: $frequency, weekdays: $weekdays)';
+  return 'RecurrenceRule(frequency: $frequency, weekdays: $weekdays, endDate: $endDate)';
 }
 
 
@@ -48,7 +49,7 @@ abstract mixin class $RecurrenceRuleCopyWith<$Res>  {
   factory $RecurrenceRuleCopyWith(RecurrenceRule value, $Res Function(RecurrenceRule) _then) = _$RecurrenceRuleCopyWithImpl;
 @useResult
 $Res call({
- RecurrenceFrequency frequency, List<int> weekdays
+ RecurrenceFrequency frequency, List<int> weekdays, DateTime? endDate
 });
 
 
@@ -65,11 +66,12 @@ class _$RecurrenceRuleCopyWithImpl<$Res>
 
 /// Create a copy of RecurrenceRule
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? frequency = null,Object? weekdays = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? frequency = null,Object? weekdays = null,Object? endDate = freezed,}) {
   return _then(_self.copyWith(
 frequency: null == frequency ? _self.frequency : frequency // ignore: cast_nullable_to_non_nullable
 as RecurrenceFrequency,weekdays: null == weekdays ? _self.weekdays : weekdays // ignore: cast_nullable_to_non_nullable
-as List<int>,
+as List<int>,endDate: freezed == endDate ? _self.endDate : endDate // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 
@@ -154,10 +156,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( RecurrenceFrequency frequency,  List<int> weekdays)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( RecurrenceFrequency frequency,  List<int> weekdays,  DateTime? endDate)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RecurrenceRule() when $default != null:
-return $default(_that.frequency,_that.weekdays);case _:
+return $default(_that.frequency,_that.weekdays,_that.endDate);case _:
   return orElse();
 
 }
@@ -175,10 +177,10 @@ return $default(_that.frequency,_that.weekdays);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( RecurrenceFrequency frequency,  List<int> weekdays)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( RecurrenceFrequency frequency,  List<int> weekdays,  DateTime? endDate)  $default,) {final _that = this;
 switch (_that) {
 case _RecurrenceRule():
-return $default(_that.frequency,_that.weekdays);case _:
+return $default(_that.frequency,_that.weekdays,_that.endDate);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -195,10 +197,10 @@ return $default(_that.frequency,_that.weekdays);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( RecurrenceFrequency frequency,  List<int> weekdays)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( RecurrenceFrequency frequency,  List<int> weekdays,  DateTime? endDate)?  $default,) {final _that = this;
 switch (_that) {
 case _RecurrenceRule() when $default != null:
-return $default(_that.frequency,_that.weekdays);case _:
+return $default(_that.frequency,_that.weekdays,_that.endDate);case _:
   return null;
 
 }
@@ -210,7 +212,7 @@ return $default(_that.frequency,_that.weekdays);case _:
 @JsonSerializable()
 
 class _RecurrenceRule implements RecurrenceRule {
-  const _RecurrenceRule({this.frequency = RecurrenceFrequency.none, final  List<int> weekdays = const []}): _weekdays = weekdays;
+  const _RecurrenceRule({this.frequency = RecurrenceFrequency.none, final  List<int> weekdays = const [], this.endDate}): _weekdays = weekdays;
   factory _RecurrenceRule.fromJson(Map<String, dynamic> json) => _$RecurrenceRuleFromJson(json);
 
 @override@JsonKey() final  RecurrenceFrequency frequency;
@@ -221,6 +223,8 @@ class _RecurrenceRule implements RecurrenceRule {
   return EqualUnmodifiableListView(_weekdays);
 }
 
+// Optional last day the task repeats. Null = repeats indefinitely.
+@override final  DateTime? endDate;
 
 /// Create a copy of RecurrenceRule
 /// with the given fields replaced by the non-null parameter values.
@@ -235,16 +239,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecurrenceRule&&(identical(other.frequency, frequency) || other.frequency == frequency)&&const DeepCollectionEquality().equals(other._weekdays, _weekdays));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecurrenceRule&&(identical(other.frequency, frequency) || other.frequency == frequency)&&const DeepCollectionEquality().equals(other._weekdays, _weekdays)&&(identical(other.endDate, endDate) || other.endDate == endDate));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,frequency,const DeepCollectionEquality().hash(_weekdays));
+int get hashCode => Object.hash(runtimeType,frequency,const DeepCollectionEquality().hash(_weekdays),endDate);
 
 @override
 String toString() {
-  return 'RecurrenceRule(frequency: $frequency, weekdays: $weekdays)';
+  return 'RecurrenceRule(frequency: $frequency, weekdays: $weekdays, endDate: $endDate)';
 }
 
 
@@ -255,7 +259,7 @@ abstract mixin class _$RecurrenceRuleCopyWith<$Res> implements $RecurrenceRuleCo
   factory _$RecurrenceRuleCopyWith(_RecurrenceRule value, $Res Function(_RecurrenceRule) _then) = __$RecurrenceRuleCopyWithImpl;
 @override @useResult
 $Res call({
- RecurrenceFrequency frequency, List<int> weekdays
+ RecurrenceFrequency frequency, List<int> weekdays, DateTime? endDate
 });
 
 
@@ -272,11 +276,12 @@ class __$RecurrenceRuleCopyWithImpl<$Res>
 
 /// Create a copy of RecurrenceRule
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? frequency = null,Object? weekdays = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? frequency = null,Object? weekdays = null,Object? endDate = freezed,}) {
   return _then(_RecurrenceRule(
 frequency: null == frequency ? _self.frequency : frequency // ignore: cast_nullable_to_non_nullable
 as RecurrenceFrequency,weekdays: null == weekdays ? _self._weekdays : weekdays // ignore: cast_nullable_to_non_nullable
-as List<int>,
+as List<int>,endDate: freezed == endDate ? _self.endDate : endDate // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/enums.dart';
@@ -32,11 +34,17 @@ class TaskController {
   Future<List<String>> createMany(List<Task> tasks) async {
     final uid = _uid;
     if (uid == null) return const [];
+    // The batch write is the only thing the user needs to wait for.
     final ids = await _fs.addTasks(uid, tasks);
     if (_remindersOn) {
-      for (var i = 0; i < tasks.length; i++) {
-        await _notif.scheduleTaskReminder(tasks[i].copyWith(id: ids[i]), _lead);
-      }
+      // Schedule reminders concurrently in the background so saving many
+      // tasks stays instant instead of blocking on N sequential alarm calls.
+      final notif = _notif;
+      final lead = _lead;
+      unawaited(Future.wait([
+        for (var i = 0; i < tasks.length; i++)
+          notif.scheduleTaskReminder(tasks[i].copyWith(id: ids[i]), lead),
+      ]));
     }
     return ids;
   }

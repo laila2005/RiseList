@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,7 +27,7 @@ class SettingsScreen extends ConsumerWidget {
       await notif.scheduleMorningBriefing(
         hour: int.tryParse(parts[0]) ?? 7,
         minute: int.tryParse(parts.length > 1 ? parts[1] : '30') ?? 30,
-        body: 'Open Quick Note and plan your day with your voice. You\'ve got this!',
+        body: 'Open RiseList and plan your day with your voice. You\'ve got this!',
       );
     } else {
       await notif.cancelMorningBriefing();
@@ -44,9 +45,13 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
         children: [
-          _ProfileTile(name: profile?.name ?? 'You', email: profile?.email ?? ''),
-          const SizedBox(height: 8),
-          _sectionTitle('Appearance'),
+          _ProfileHeader(
+            name: profile?.name ?? 'You',
+            email: profile?.email ?? '',
+            streak: profile?.currentStreak ?? 0,
+          ),
+          const SizedBox(height: 20),
+          _sectionTitle('Appearance', Icons.palette_rounded),
           Card(
             child: Column(
               children: [
@@ -68,8 +73,8 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          _sectionTitle('Reminders & motivation'),
+          const SizedBox(height: 18),
+          _sectionTitle('Reminders & motivation', Icons.notifications_active_rounded),
           Card(
             child: Column(
               children: [
@@ -142,8 +147,8 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          _sectionTitle('Categories'),
+          const SizedBox(height: 18),
+          _sectionTitle('Categories', Icons.label_rounded),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -179,8 +184,8 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          _sectionTitle('Smart Routines'),
+          const SizedBox(height: 18),
+          _sectionTitle('Smart Routines', Icons.auto_awesome_rounded),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -194,7 +199,7 @@ class SettingsScreen extends ConsumerWidget {
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: settings.routines.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      separatorBuilder: (_, _) => const Divider(height: 1),
                       itemBuilder: (context, i) {
                         final key = settings.routines.keys.elementAt(i);
                         final val = settings.routines.values.elementAt(i);
@@ -230,8 +235,8 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          _sectionTitle('AI Configuration'),
+          const SizedBox(height: 18),
+          _sectionTitle('AI & extras', Icons.smart_toy_rounded),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -248,55 +253,53 @@ class SettingsScreen extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.blue.withValues(alpha: 0.05),
+                      color: AppColors.primary.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.blue.withValues(alpha: 0.2)),
+                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Unlock unlimited voice notes completely for free!',
-                          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blue, fontSize: 13),
+                          'Unlock unlimited voice notes — completely free!',
+                          style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary, fontSize: 13),
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          '1. Tap the blue button below to open Google AI Studio (it is 100% free and secure).\n'
+                          '1. Tap "Get free API key" to open Google AI Studio (100% free and secure).\n'
                           '2. Sign in with your Google account.\n'
-                          '3. Tap "Create API Key" and copy the key.\n'
-                          '4. Paste it below to remove all limits!',
+                          '3. Tap "Create API Key" and copy it.\n'
+                          '4. Paste it below and tap Save to remove all limits!',
                           style: TextStyle(fontSize: 12, color: Colors.grey.shade700, height: 1.4),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                          label: const Text('Get free API key'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.primary,
+                            side: const BorderSide(color: AppColors.primary),
+                          ),
+                          onPressed: () async {
+                            final url =
+                                Uri.parse('https://aistudio.google.com/app/apikey');
+                            await launchUrl(url,
+                                mode: LaunchMode.externalApplication);
+                          },
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 16),
-                  TextFormField(
+                  _ApiKeyField(
                     initialValue: settings.customGeminiKey,
-                    decoration: const InputDecoration(
-                      labelText: 'Custom Gemini API Key',
-                      hintText: 'AIzaSy...',
-                      border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    onSave: (val) => _save(
+                      ref,
+                      settings.copyWith(
+                          customGeminiKey: val.isEmpty ? null : val),
                     ),
-                    onChanged: (val) {
-                      _save(ref, settings.copyWith(customGeminiKey: val.trim().isEmpty ? null : val.trim()));
-                    },
                   ),
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    icon: const Icon(Icons.key_rounded, size: 18),
-                    label: const Text('Get Free API Key (1-Click)'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.blue.shade700,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed: () async {
-                      final url = Uri.parse('https://aistudio.google.com/app/apikey');
-                      await launchUrl(url, mode: LaunchMode.externalApplication);
-                    },
-                  ),
-                ],
+],
               ),
             ),
           ),
@@ -316,9 +319,69 @@ class SettingsScreen extends ConsumerWidget {
               if (context.mounted) context.go('/auth');
             },
           ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => _confirmDeleteAccount(context, ref),
+            child: Text('Delete account',
+                style: TextStyle(color: Colors.grey.shade600)),
+          ),
+          const SizedBox(height: 8),
         ],
       ),
     );
+  }
+
+  Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete account?'),
+        content: const Text(
+          'This permanently deletes your account and ALL your tasks, '
+          'categories and settings. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete everything'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    final uid = ref.read(currentUidProvider);
+    if (uid == null) return;
+
+    try {
+      // Delete the user's data first (satisfies the data-deletion requirement),
+      // then remove the auth account.
+      await ref.read(firestoreServiceProvider).deleteAllUserData(uid);
+      await ref.read(authServiceProvider).deleteAccount();
+      // Deleting the auth user signs them out; router redirects to /auth.
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'requires-recent-login') {
+        // Data is already gone; ask them to sign in again to finish.
+        await ref.read(authServiceProvider).signOut();
+        router.go('/auth');
+        messenger.showSnackBar(const SnackBar(
+          content: Text(
+            'Your data was deleted. Please sign in once more to finish removing your account.',
+          ),
+        ));
+        return;
+      }
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not delete account: ${e.message}')),
+      );
+    }
   }
 
   Future<void> _editRoutine(BuildContext context, WidgetRef ref, AppSettings settings, String? initialName, String? initialTasks) async {
@@ -400,34 +463,244 @@ class SettingsScreen extends ConsumerWidget {
         );
   }
 
-  Widget _sectionTitle(String t) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 0, 0, 8),
-        child: Text(t,
-            style: const TextStyle(
-                fontWeight: FontWeight.w700, color: AppColors.primary)),
+  Widget _sectionTitle(String t, IconData icon) => Padding(
+        padding: const EdgeInsets.fromLTRB(6, 0, 0, 10),
+        child: Row(
+          children: [
+            Icon(icon, size: 17, color: AppColors.primary),
+            const SizedBox(width: 7),
+            Text(
+              t.toUpperCase(),
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+                fontSize: 12.5,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ],
+        ),
       );
 }
 
-class _ProfileTile extends StatelessWidget {
-  const _ProfileTile({required this.name, required this.email});
-  final String name;
-  final String email;
+/// Editable API-key field with an explicit Save button + saved confirmation,
+/// so the user always knows their key was stored (no silent auto-save).
+class _ApiKeyField extends StatefulWidget {
+  const _ApiKeyField({required this.initialValue, required this.onSave});
+  final String? initialValue;
+  final Future<void> Function(String value) onSave;
+
+  @override
+  State<_ApiKeyField> createState() => _ApiKeyFieldState();
+}
+
+class _ApiKeyFieldState extends State<_ApiKeyField> {
+  late final TextEditingController _controller;
+  late String _savedValue;
+  bool _saving = false;
+  bool _obscure = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _savedValue = widget.initialValue ?? '';
+    _controller = TextEditingController(text: _savedValue);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  bool get _dirty => _controller.text.trim() != _savedValue;
+
+  Future<void> _save() async {
+    final value = _controller.text.trim();
+    setState(() => _saving = true);
+    await widget.onSave(value);
+    if (!mounted) return;
+    setState(() {
+      _savedValue = value;
+      _saving = false;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(value.isEmpty
+            ? 'API key removed.'
+            : 'API key saved — limits removed 🎉'),
+        backgroundColor: AppColors.success,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: CircleAvatar(
-          radius: 24,
-          backgroundColor: AppColors.primary,
-          child: Text(
-            name.isEmpty ? '?' : name[0].toUpperCase(),
-            style: const TextStyle(
-                color: Colors.white, fontWeight: FontWeight.w700, fontSize: 20),
+    final hasSavedKey = _savedValue.isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _controller,
+          obscureText: _obscure,
+          autocorrect: false,
+          enableSuggestions: false,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            labelText: 'Custom Gemini API Key',
+            hintText: 'AIzaSy...',
+            border: const OutlineInputBorder(),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            suffixIcon: IconButton(
+              icon: Icon(
+                  _obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+              tooltip: _obscure ? 'Show' : 'Hide',
+              onPressed: () => setState(() => _obscure = !_obscure),
+            ),
           ),
         ),
-        title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(email.isEmpty ? 'Guest account' : email),
+        if (hasSavedKey && !_dirty) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Icon(Icons.check_circle_rounded,
+                  color: AppColors.success, size: 18),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text('Key active — unlimited voice notes',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: AppColors.success,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600)),
+              ),
+              TextButton(
+                onPressed: _saving
+                    ? null
+                    : () {
+                        _controller.clear();
+                        _save();
+                      },
+                child: Text('Remove',
+                    style: TextStyle(color: Colors.grey.shade600)),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: (_saving || !_dirty) ? null : _save,
+          icon: _saving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white))
+              : const Icon(Icons.save_rounded, size: 18),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+          ),
+          label: Text(_saving
+              ? 'Saving…'
+              : _dirty
+                  ? 'Save API key'
+                  : (hasSavedKey ? 'Saved' : 'Save API key')),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({
+    required this.name,
+    required this.email,
+    required this.streak,
+  });
+  final String name;
+  final String email;
+  final int streak;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: AppColors.brandGradient,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.28),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 30,
+            backgroundColor: Colors.white,
+            child: Text(
+              name.isEmpty ? '?' : name[0].toUpperCase(),
+              style: const TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 24),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  email.isEmpty ? 'Guest account' : email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
+                ),
+                if (streak > 0) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.local_fire_department_rounded,
+                            color: Colors.white, size: 16),
+                        const SizedBox(width: 4),
+                        Text('$streak-day streak',
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12.5)),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -30,6 +30,12 @@ class HomeScreen extends ConsumerWidget {
     final done = tasks.where((t) => t.isDone).toList();
     final daySeed = DateTime.now().day;
 
+    final allTasks = ref.watch(tasksProvider).value ?? [];
+    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    bool sameDay(DateTime a, DateTime b) =>
+        a.year == b.year && a.month == b.month && a.day == b.day;
+    final yesterdayDone = allTasks.where((t) => t.isDone && t.completedAt != null && sameDay(t.completedAt!, yesterday)).length;
+
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -48,6 +54,10 @@ class HomeScreen extends ConsumerWidget {
           const SliverToBoxAdapter(
             child: QuickAddBar(),
           ),
+          if (yesterdayDone > 0 && progress.done == 0)
+            SliverToBoxAdapter(
+              child: _StreakBanner(yesterdayCount: yesterdayDone),
+            ),
           if (carryover.isNotEmpty) ...[
             _section(context, 'Carried over', carryover.length),
             ..._carryoverSlivers(context, ref, carryover, categories),
@@ -124,6 +134,7 @@ class HomeScreen extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: TaskCard(
                   task: task,
+                  index: i,
                   categories: List.castFrom(categories),
                   onTap: () => showTaskDetailSheet(context, task.id),
                   onToggle: () => _toggle(context, ref, task),
@@ -329,5 +340,61 @@ class _StreakBadge extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _StreakBanner extends StatelessWidget {
+  const _StreakBanner({required this.yesterdayCount});
+  final int yesterdayCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Colors.orangeAccent.withValues(alpha: 0.15),
+            Colors.deepOrangeAccent.withValues(alpha: 0.05),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.orangeAccent.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          const Text('🔥', style: TextStyle(fontSize: 28))
+              .animate(onPlay: (c) => c.repeat(reverse: true))
+              .scaleXY(begin: 0.9, end: 1.1, duration: 800.ms),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'You conquered $yesterdayCount tasks yesterday.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Don\'t break the streak!',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ).animate().fadeIn(duration: 500.ms).slideY(begin: -0.1, curve: Curves.easeOut);
   }
 }

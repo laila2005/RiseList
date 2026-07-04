@@ -1,7 +1,7 @@
-# QuickNote 🎙️ — Speak your day, we organize it
+# RiseList 🎙️ — Speak your day, we organize it
 
 A voice-powered to-do app built in **Flutter** for a university student who also works a
-job. Every morning you talk through what you need to do; Voca uses **AI** to turn your
+job. Every morning you talk through what you need to do; RiseList uses **AI** to turn your
 rambling into a clean, **prioritized, time-scheduled** task list — then keeps you on track
 with reminders, streaks, and encouragement.
 

@@ -18,6 +18,7 @@ class TaskCard extends StatelessWidget {
     required this.onToggle,
     this.onTap,
     this.onDelete,
+    this.index,
   });
 
   final Task task;
@@ -25,6 +26,7 @@ class TaskCard extends StatelessWidget {
   final VoidCallback onToggle;
   final VoidCallback? onTap;
   final VoidCallback? onDelete;
+  final int? index;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +38,7 @@ class TaskCard extends StatelessWidget {
       onToggle: onToggle,
       onTap: onTap,
       onDelete: onDelete,
+      index: index,
     ).animate().fadeIn(duration: 250.ms).slideY(begin: 0.08, end: 0);
   }
 }
@@ -47,6 +50,7 @@ class _TaskCardBody extends StatefulWidget {
     required this.onToggle,
     required this.onTap,
     required this.onDelete,
+    required this.index,
   });
 
   final Task task;
@@ -54,6 +58,7 @@ class _TaskCardBody extends StatefulWidget {
   final VoidCallback onToggle;
   final VoidCallback? onTap;
   final VoidCallback? onDelete;
+  final int? index;
 
   @override
   State<_TaskCardBody> createState() => _TaskCardBodyState();
@@ -189,6 +194,16 @@ class _TaskCardBodyState extends State<_TaskCardBody> {
                             : const SizedBox.shrink(),
                       ),
                       _CheckButton(done: done, color: color, onTap: widget.onToggle),
+                      if (widget.index != null && !done) ...[
+                        const SizedBox(width: 4),
+                        ReorderableDragStartListener(
+                          index: widget.index!,
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                            child: Icon(Icons.drag_indicator_rounded, color: Colors.grey, size: 24),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

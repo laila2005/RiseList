@@ -10,6 +10,7 @@ import '../../widgets/task_card.dart';
 import '../task_detail/task_detail_sheet.dart';
 import '../tasks/task_controller.dart';
 import '../../services/ai_service.dart';
+import 'daily_journal_view.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
@@ -20,9 +21,31 @@ class CalendarScreen extends ConsumerStatefulWidget {
 
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   DateTime _selected = DateTime.now();
+  late final ScrollController _scrollController;
+  final int _pastDays = 30;
 
   bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        // Approximate width of a day item + margin (56 + 8) = 64
+        // Scroll so 'today' is somewhat centered
+        final offset = (_pastDays * 64.0) - (MediaQuery.of(context).size.width / 2) + 32;
+        _scrollController.jumpTo(offset.clamp(0.0, _scrollController.position.maxScrollExtent));
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   bool _isRescheduling = false;
 
@@ -77,7 +100,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final tasks = ref.watch(tasksProvider).value ?? const [];
     final categories = ref.watch(categoriesProvider).value ?? const [];
     final today = DateTime.now();
-    final days = List.generate(14, (i) => today.add(Duration(days: i)));
+    // Generate 45 days: 30 past, 15 future
+    final startDate = today.subtract(Duration(days: _pastDays));
+    final days = List.generate(45, (i) => startDate.add(Duration(days: i)));
+
+    final isPast = _selected.isBefore(DateTime(today.year, today.month, today.day));
 
     final dayTasks = tasks.where((t) {
       final d = t.scheduledStart ?? t.dueDate;
@@ -108,6 +135,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           SizedBox(
             height: 88,
             child: ListView.builder(
+              controller: _scrollController,
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               itemCount: days.length,
@@ -166,12 +194,23 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             ),
           ),
           Expanded(
-            child: dayTasks.isEmpty
-                ? const EmptyState(
-                    icon: Icons.event_available_rounded,
-                    title: 'Nothing scheduled',
-                    message: 'No tasks planned for this day.',
+            child: isPast
+                ? DailyJournalView(
+                    date: _selected,
+                    tasks: tasks,
+                    categories: List.castFrom(categories),
+                    onTapTask: (id) => showTaskDetailSheet(context, id),
+                    onToggleTask: (task) =>
+                        ref.read(taskControllerProvider).toggle(task),
+                    onDeleteTask: (id) =>
+                        ref.read(taskControllerProvider).delete(id),
                   )
+                : dayTasks.isEmpty
+                    ? const EmptyState(
+                        icon: Icons.event_available_rounded,
+                        title: 'Nothing scheduled',
+                        message: 'No tasks planned for this day.',
+                      )
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
                     itemCount: dayTasks.length,

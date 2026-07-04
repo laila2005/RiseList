@@ -69,6 +69,9 @@ final expandedTasksProvider = Provider<List<Task>>((ref) {
           }
         }
         if (next == null || next.isAfter(horizon)) break;
+        // Stop repeating past the rule's end date, if one is set.
+        final end = t.recurrence!.endDate;
+        if (end != null && next.isAfter(end)) break;
         result.add(t.copyWith(id: '${t.id}_$next', scheduledStart: next));
         current = next;
       }
@@ -122,6 +125,39 @@ final categoriesProvider = StreamProvider<List<TaskCategory>>((ref) {
   final uid = ref.watch(currentUidProvider);
   if (uid == null) return Stream.value(const []);
   return ref.watch(firestoreServiceProvider).watchCategories(uid);
+});
+
+/// The single best task to do right now, from today's pending list.
+///
+/// Heuristic (free, offline, instant): prefer anything scheduled for now or
+/// overdue; otherwise rank by priority, then earliest scheduled time, then
+/// manual order. Returns null when nothing is pending.
+final nextTaskProvider = Provider<Task?>((ref) {
+  final pending =
+      ref.watch(todayTasksProvider).where((t) => !t.isDone).toList();
+  if (pending.isEmpty) return null;
+
+  int cmp(Task a, Task b) {
+    if (a.priority != b.priority) return a.priority.compareTo(b.priority);
+    final as = a.scheduledStart;
+    final bs = b.scheduledStart;
+    if (as != null && bs != null) return as.compareTo(bs);
+    if (as != null) return -1;
+    if (bs != null) return 1;
+    return a.order.compareTo(b.order);
+  }
+
+  final now = DateTime.now();
+  final dueNow = pending
+      .where((t) =>
+          t.scheduledStart != null &&
+          t.scheduledStart!.isBefore(now.add(const Duration(minutes: 15))))
+      .toList()
+    ..sort(cmp);
+  if (dueNow.isNotEmpty) return dueNow.first;
+
+  final rest = [...pending]..sort(cmp);
+  return rest.first;
 });
 
 /// Today's completion ratio (0..1) for the progress ring.

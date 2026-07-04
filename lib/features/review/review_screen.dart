@@ -24,6 +24,9 @@ class ReviewScreen extends ConsumerStatefulWidget {
 
 class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   late List<ParsedTaskDraft> _drafts;
+  // A stable key per draft so editing text doesn't rebuild (and unfocus) the
+  // field. Kept in sync with _drafts on reorder/delete.
+  late List<Key> _keys;
   bool _saving = false;
   final FlutterTts _tts = FlutterTts();
 
@@ -31,6 +34,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   void initState() {
     super.initState();
     _drafts = [...widget.args.drafts];
+    _keys = [for (final _ in _drafts) UniqueKey()];
     _speakSummary();
   }
 
@@ -124,11 +128,13 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                       if (newI > oldI) newI--;
                       final item = _drafts.removeAt(oldI);
                       _drafts.insert(newI, item);
+                      final k = _keys.removeAt(oldI);
+                      _keys.insert(newI, k);
                     }),
                     itemBuilder: (context, i) {
                       final d = _drafts[i];
                       return Padding(
-                        key: ValueKey('draft_${i}_${d.title}'),
+                        key: _keys[i],
                         padding: const EdgeInsets.only(bottom: 10),
                         child: _DraftCard(
                           draft: d,
@@ -138,7 +144,10 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                               ? const ['University', 'Work', 'Personal']
                               : categories.map((c) => c.name).toList(),
                           onChanged: (nd) => setState(() => _drafts[i] = nd),
-                          onDelete: () => setState(() => _drafts.removeAt(i)),
+                          onDelete: () => setState(() {
+                            _drafts.removeAt(i);
+                            _keys.removeAt(i);
+                          }),
                         ),
                       );
                     },

@@ -29,6 +29,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   DateTime? _scheduled;
   RecurrenceFrequency _recurFreq = RecurrenceFrequency.none;
   List<int> _recurWeekdays = [];
+  DateTime? _recurEnd;
   List<Subtask> _subtasks = [];
   bool _loaded = false;
   Task? _existing;
@@ -46,6 +47,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     _scheduled = t.scheduledStart;
     _recurFreq = t.recurrence?.frequency ?? RecurrenceFrequency.none;
     _recurWeekdays = List.from(t.recurrence?.weekdays ?? []);
+    _recurEnd = t.recurrence?.endDate;
     _subtasks = List.from(t.subtasks);
     _loaded = true;
   }
@@ -64,7 +66,11 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     final minutes = int.tryParse(_minutes.text.trim());
     final rec = _recurFreq == RecurrenceFrequency.none
         ? null
-        : RecurrenceRule(frequency: _recurFreq, weekdays: _recurWeekdays);
+        : RecurrenceRule(
+            frequency: _recurFreq,
+            weekdays: _recurWeekdays,
+            endDate: _recurEnd,
+          );
 
     if (_isEdit && _existing != null) {
       await controller.update(_existing!.copyWith(
@@ -252,6 +258,37 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   },
                 );
               }),
+            ),
+          ],
+          if (_recurFreq != RecurrenceFrequency.none) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.event_busy_rounded),
+                    label: Text(_recurEnd == null
+                        ? 'Repeats forever'
+                        : 'Ends ${_recurEnd!.day}/${_recurEnd!.month}/${_recurEnd!.year}'),
+                    onPressed: () async {
+                      final now = DateTime.now();
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _recurEnd ?? now.add(const Duration(days: 14)),
+                        firstDate: now,
+                        lastDate: now.add(const Duration(days: 365 * 3)),
+                      );
+                      if (picked != null) setState(() => _recurEnd = picked);
+                    },
+                  ),
+                ),
+                if (_recurEnd != null)
+                  IconButton(
+                    icon: const Icon(Icons.clear_rounded),
+                    tooltip: 'Remove end date',
+                    onPressed: () => setState(() => _recurEnd = null),
+                  ),
+              ],
             ),
           ],
           const SizedBox(height: 16),
