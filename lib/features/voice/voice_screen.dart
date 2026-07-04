@@ -10,7 +10,10 @@ import '../../core/theme/app_colors.dart';
 import '../../providers/app_providers.dart';
 import '../../services/ai_service.dart';
 import '../../services/audio_recorder_service.dart';
+import '../../services/usage_service.dart';
+import '../../services/voice_queue_service.dart';
 import '../../widgets/mic_button.dart';
+import '../paywall/paywall.dart';
 import '../review/review_args.dart';
 
 enum _Phase { idle, recording, processing, error }
@@ -27,6 +30,7 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
   @override
   void initState() {
     super.initState();
+    _refreshQueued();
     if (widget.autoStart) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _start());
     }
@@ -38,6 +42,12 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
   Duration _elapsed = Duration.zero;
   Timer? _timer;
   bool _planWeek = false;
+  int _queued = 0;
+
+  Future<void> _refreshQueued() async {
+    final n = await ref.read(voiceQueueServiceProvider).count();
+    if (mounted) setState(() => _queued = n);
+  }
 
   AudioRecorderService get _recorder => ref.read(audioRecorderServiceProvider);
 
@@ -70,34 +80,63 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
       setState(() => _phase = _Phase.idle);
       return;
     }
+    // Free-tier gate: unless Pro or bring-your-own-key, cap daily AI plans.
+    final unlimited = ref.read(unlimitedAiProvider);
+    if (!unlimited) {
+      final used = await ref.read(usageServiceProvider).todayCount();
+      if (used >= kFreeDailyAiLimit) {
+        if (!mounted) return;
+        setState(() => _phase = _Phase.idle);
+        context.push('/paywall');
+        return;
+      }
+    }
+
+    final bytes = await file.readAsBytes();
+    final base64Audio = base64Encode(bytes);
+    final rawCats = (ref.read(categoriesProvider).value ?? const [])
+        .map((c) => c.name)
+        .toList();
+    final cats = rawCats.isEmpty ? ['University', 'Work', 'Personal'] : rawCats;
+    final profile = ref.read(userProfileProvider);
+    final recentTitles = (ref.read(tasksProvider).value ?? const [])
+        .map((t) => t.title)
+        .take(20)
+        .toList();
+
     setState(() => _phase = _Phase.processing);
     try {
-      final bytes = await file.readAsBytes();
-      final base64Audio = base64Encode(bytes);
-      final categories = (ref.read(categoriesProvider).value ?? const [])
-          .map((c) => c.name)
-          .toList();
-      final profile = ref.read(userProfileProvider);
-      final recentTitles = (ref.read(tasksProvider).value ?? const [])
-          .map((t) => t.title)
-          .take(20)
-          .toList();
       final drafts = await ref.read(aiServiceProvider).parseAudio(
             base64Audio: base64Audio,
             mimeType: 'audio/wav',
-            categories: categories.isEmpty
-                ? ['University', 'Work', 'Personal']
-                : categories,
+            categories: cats,
             userName: profile?.name,
             recentTitles: recentTitles,
             planWeek: _planWeek,
           );
+      if (!unlimited) await ref.read(usageServiceProvider).increment();
       if (!mounted) return;
       context.pushReplacement('/review', extra: ReviewArgs('', drafts));
     } catch (e) {
+      final errorStr = e.toString();
+      // Offline: don't lose the recording — queue it for when we reconnect.
+      if (errorStr.contains('NETWORK_ERROR')) {
+        await ref.read(voiceQueueServiceProvider).enqueue(QueuedRecording(
+              audioBase64: base64Audio,
+              mimeType: 'audio/wav',
+              categories: cats,
+            ));
+        await _refreshQueued();
+        if (!mounted) return;
+        setState(() => _phase = _Phase.idle);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text(
+              'No connection — saved. I\'ll plan it when you\'re back online.'),
+        ));
+        return;
+      }
       setState(() {
         _phase = _Phase.error;
-        final errorStr = e.toString();
         if (errorStr.contains('RATE_LIMIT_EXCEEDED')) {
           _error = 'Global free limit reached for today.\n\nPlease go to Settings and add your own free API key (1-click) to remove limits entirely!';
         } else if (errorStr.contains('(502)') || errorStr.contains('(504)')) {
@@ -107,6 +146,44 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
               'that the AI endpoint is deployed.\n\n$e';
         }
       });
+    }
+  }
+
+  /// Tries to submit the oldest queued (offline) recording. On success, routes
+  /// to the review screen; if still offline, keeps it queued.
+  Future<void> _flushQueue() async {
+    final item = await ref.read(voiceQueueServiceProvider).removeFirst();
+    await _refreshQueued();
+    if (item == null) return;
+
+    final profile = ref.read(userProfileProvider);
+    final recentTitles = (ref.read(tasksProvider).value ?? const [])
+        .map((t) => t.title)
+        .take(20)
+        .toList();
+
+    setState(() => _phase = _Phase.processing);
+    try {
+      final drafts = await ref.read(aiServiceProvider).parseAudio(
+            base64Audio: item.audioBase64,
+            mimeType: item.mimeType,
+            categories: item.categories.isEmpty
+                ? ['University', 'Work', 'Personal']
+                : item.categories,
+            userName: profile?.name,
+            recentTitles: recentTitles,
+          );
+      if (!mounted) return;
+      context.pushReplacement('/review', extra: ReviewArgs('', drafts));
+    } catch (e) {
+      // Still offline / failed — put it back so nothing is lost.
+      await ref.read(voiceQueueServiceProvider).enqueue(item);
+      await _refreshQueued();
+      if (!mounted) return;
+      setState(() => _phase = _Phase.idle);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Still can\'t connect — kept your recording saved.'),
+      ));
     }
   }
 
@@ -228,6 +305,33 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
                     ),
                   ),
                 ),
+              if (!recording && _queued > 0) ...[
+                const SizedBox(height: 14),
+                InkWell(
+                  onTap: _flushQueue,
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.warning.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                          color: AppColors.warning.withValues(alpha: 0.5)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.cloud_off_rounded, size: 18),
+                        const SizedBox(width: 8),
+                        Text('$_queued saved offline — tap to plan',
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         );

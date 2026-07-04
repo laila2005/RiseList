@@ -18,7 +18,7 @@ class VocaApp extends ConsumerWidget {
     };
 
     return MaterialApp.router(
-      title: 'Quick Note',
+      title: 'RiseList',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),

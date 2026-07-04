@@ -54,7 +54,7 @@ void notificationTapBackground(NotificationResponse response) async {
           body: 'Snoozed task reminder',
           scheduledDate: when,
           notificationDetails: NotificationService.reminderDetails,
-          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           payload: taskId,
         );
       }
@@ -149,7 +149,6 @@ class NotificationService {
     final android = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     await android?.requestNotificationsPermission();
-    await android?.requestExactAlarmsPermission();
 
     final ios = _plugin.resolvePlatformSpecificImplementation<
         IOSFlutterLocalNotificationsPlugin>();
@@ -179,7 +178,7 @@ class NotificationService {
             : 'Starting now — ${task.category}',
         scheduledDate: when,
         notificationDetails: reminderDetails,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: task.id,
       );
     } catch (e) {
@@ -215,7 +214,7 @@ class NotificationService {
         body: body,
         scheduledDate: when,
         notificationDetails: _briefingDetails,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.time,
         payload: 'route:/voice',
       );
@@ -274,7 +273,7 @@ class NotificationService {
         body: 'Tap to see your progress and upcoming tasks.',
         scheduledDate: scheduled,
         notificationDetails: _reviewDetails,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
         payload: 'route:/review_weekly',
       );

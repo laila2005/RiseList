@@ -90,7 +90,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               ).animate().scale(duration: 400.ms, curve: Curves.easeOutBack),
               const SizedBox(height: 20),
               Text(
-                'Quick Note',
+                'RiseList',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w800,

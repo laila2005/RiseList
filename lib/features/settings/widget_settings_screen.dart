@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../core/theme/app_colors.dart';
-
 class WidgetSettingsScreen extends ConsumerStatefulWidget {
   const WidgetSettingsScreen({super.key});
 
@@ -28,8 +26,8 @@ class _WidgetSettingsScreenState extends ConsumerState<WidgetSettingsScreen> {
   Future<void> _loadPreferences() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
-      _bgColor = Color(prefs.getInt('widget_bg_color') ?? Colors.black87.value);
-      _textColor = Color(prefs.getInt('widget_text_color') ?? Colors.white.value);
+      _bgColor = Color(prefs.getInt('widget_bg_color') ?? Colors.black87.toARGB32());
+      _textColor = Color(prefs.getInt('widget_text_color') ?? Colors.white.toARGB32());
       _opacity = prefs.getDouble('widget_opacity') ?? 0.8;
       _cornerRadius = prefs.getDouble('widget_corner_radius') ?? 16.0;
       _taskScope = prefs.getString('widget_task_scope') ?? 'today';
@@ -38,14 +36,14 @@ class _WidgetSettingsScreenState extends ConsumerState<WidgetSettingsScreen> {
 
   Future<void> _savePreferences() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('widget_bg_color', _bgColor.value);
-    await prefs.setInt('widget_text_color', _textColor.value);
+    await prefs.setInt('widget_bg_color', _bgColor.toARGB32());
+    await prefs.setInt('widget_text_color', _textColor.toARGB32());
     await prefs.setDouble('widget_opacity', _opacity);
     await prefs.setDouble('widget_corner_radius', _cornerRadius);
     await prefs.setString('widget_task_scope', _taskScope);
 
-    await HomeWidget.saveWidgetData<int>('widget_bg_color', _bgColor.value);
-    await HomeWidget.saveWidgetData<int>('widget_text_color', _textColor.value);
+    await HomeWidget.saveWidgetData<int>('widget_bg_color', _bgColor.toARGB32());
+    await HomeWidget.saveWidgetData<int>('widget_text_color', _textColor.toARGB32());
     await HomeWidget.saveWidgetData<double>('widget_opacity', _opacity);
     await HomeWidget.saveWidgetData<double>('widget_corner_radius', _cornerRadius);
     await HomeWidget.saveWidgetData<String>('widget_task_scope', _taskScope);

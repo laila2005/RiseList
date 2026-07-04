@@ -135,6 +135,22 @@ class FirestoreService {
   Future<void> updateProfileName(String uid, String name) =>
       _userRef(uid).update({'name': name});
 
+  /// Permanently deletes ALL of a user's data (tasks, categories, profile).
+  /// Used by account deletion (Google Play data-deletion requirement).
+  Future<void> deleteAllUserData(String uid) async {
+    final batch = _db.batch();
+    final tasks = await _tasksRef(uid).get();
+    for (final d in tasks.docs) {
+      batch.delete(d.reference);
+    }
+    final cats = await _categoriesRef(uid).get();
+    for (final d in cats.docs) {
+      batch.delete(d.reference);
+    }
+    batch.delete(_userRef(uid));
+    await batch.commit();
+  }
+
   static DateTime _dateOnly(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
 }
 

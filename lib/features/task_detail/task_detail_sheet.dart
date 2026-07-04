@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../core/utils/formatting.dart';
+import '../../core/theme/app_colors.dart';
+import '../../services/ai_service.dart';
+import '../../models/subtask.dart';
 import '../../models/task.dart';
 import '../../providers/app_providers.dart';
 import '../../widgets/category_chip.dart';
@@ -21,16 +25,22 @@ Future<void> showTaskDetailSheet(BuildContext context, String taskId) {
   );
 }
 
-class _TaskDetailSheet extends ConsumerWidget {
+class _TaskDetailSheet extends ConsumerStatefulWidget {
   const _TaskDetailSheet({required this.taskId});
   final String taskId;
 
+  @override
+  ConsumerState<_TaskDetailSheet> createState() => _TaskDetailSheetState();
+}
+
+class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
   static const _priorityLabels = ['', 'High', 'Medium', 'Low'];
+  bool _isBreakingDown = false;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final tasks = ref.watch(tasksProvider).value ?? const <Task>[];
-    final task = tasks.where((t) => t.id == taskId).firstOrNull;
+    final task = tasks.where((t) => t.id == widget.taskId).firstOrNull;
     final categories = ref.watch(categoriesProvider).value ?? const [];
 
     // Task was deleted elsewhere — close the sheet.
@@ -131,6 +141,99 @@ class _TaskDetailSheet extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 22),
+              if (task.subtasks.isNotEmpty) ...[
+                Text('Subtasks',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: Colors.grey.shade700)),
+                const SizedBox(height: 8),
+                for (int i = 0; i < task.subtasks.length; i++)
+                  _SubtaskTile(
+                    task: task,
+                    subtaskIndex: i,
+                    onToggle: () {
+                      final newSubtasks = List.of(task.subtasks);
+                      final st = newSubtasks[i];
+                      newSubtasks[i] = st.copyWith(isDone: !st.isDone);
+                      ref.read(taskControllerProvider).update(task.copyWith(subtasks: newSubtasks));
+                    },
+                  ),
+                const SizedBox(height: 22),
+              ],
+              Row(
+                children: [
+                  if (task.subtasks.isEmpty)
+                    Expanded(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Colors.deepPurpleAccent, Colors.purpleAccent],
+                          ),
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.deepPurpleAccent.withValues(alpha: 0.4),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(24),
+                            onTap: _isBreakingDown ? null : () async {
+                              final messenger = ScaffoldMessenger.of(context);
+                              setState(() => _isBreakingDown = true);
+                              try {
+                                final subtaskTitles = await ref.read(aiServiceProvider).breakDownTask(task.title);
+                                if (subtaskTitles.isNotEmpty) {
+                                  final newSubtasks = subtaskTitles.map((t) => Subtask(title: t)).toList();
+                                  await ref.read(taskControllerProvider).update(task.copyWith(subtasks: newSubtasks));
+                                } else {
+                                  messenger.showSnackBar(const SnackBar(content: Text('Could not generate subtasks. Try again!')));
+                                }
+                              } catch (e) {
+                                messenger.showSnackBar(const SnackBar(content: Text('Couldn\'t reach the AI. Check your connection and try again.')));
+                              } finally {
+                                if (mounted) setState(() => _isBreakingDown = false);
+                              }
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  _isBreakingDown 
+                                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                      : const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 20),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    _isBreakingDown ? 'Thinking...' : 'Break it down', 
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ).animate(onPlay: (c) => c.repeat(reverse: true)).shimmer(duration: 2000.ms, color: Colors.white24),
+                    ),
+                  if (task.subtasks.isEmpty) const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                      icon: const Icon(Icons.self_improvement_rounded),
+                      label: const Text('Focus'),
+                      onPressed: () {
+                        Navigator.pop(context);
+                        context.push('/zen/${task.id}');
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
@@ -150,7 +253,7 @@ class _TaskDetailSheet extends ConsumerWidget {
                       label: const Text('Edit'),
                       onPressed: () {
                         Navigator.pop(context);
-                        context.push('/task/$taskId');
+                        context.push('/task/${widget.taskId}');
                       },
                     ),
                   ),
@@ -234,6 +337,46 @@ class _PriorityPill extends StatelessWidget {
               style: TextStyle(
                   fontSize: 12, fontWeight: FontWeight.w600, color: color)),
         ],
+      ),
+    );
+  }
+}
+
+class _SubtaskTile extends StatelessWidget {
+  const _SubtaskTile({required this.task, required this.subtaskIndex, required this.onToggle});
+  
+  final Task task;
+  final int subtaskIndex;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final subtask = task.subtasks[subtaskIndex];
+    return InkWell(
+      onTap: onToggle,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Row(
+          children: [
+            Icon(
+              subtask.isDone ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+              color: subtask.isDone ? AppColors.success : Colors.grey.shade400,
+              size: 20,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                subtask.title,
+                style: TextStyle(
+                  fontSize: 15,
+                  decoration: subtask.isDone ? TextDecoration.lineThrough : null,
+                  color: subtask.isDone ? Colors.grey : null,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

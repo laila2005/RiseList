@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/auth_screen.dart';
+import '../../features/paywall/paywall_screen.dart';
 import '../../features/home/main_shell.dart';
 import '../../features/review/review_args.dart';
 import '../../features/review/review_screen.dart';
@@ -13,6 +14,7 @@ import '../../features/voice/voice_screen.dart';
 import '../../features/review/weekly_review_screen.dart';
 import '../../features/splash/splash_screen.dart';
 import '../../features/settings/widget_settings_screen.dart';
+import '../../features/focus/zen_mode_screen.dart';
 import '../../services/firebase_providers.dart';
 
 /// Bridges a [Stream] to a [Listenable] so GoRouter re-evaluates redirects.
@@ -80,6 +82,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings/widgets',
         builder: (_, _) => const WidgetSettingsScreen(),
+      ),
+      GoRoute(
+        path: '/paywall',
+        builder: (_, _) => const PaywallScreen(),
+      ),
+      GoRoute(
+        path: '/zen/:id',
+        builder: (_, state) =>
+            ZenModeScreen(taskId: state.pathParameters['id']!),
       ),
     ],
   );

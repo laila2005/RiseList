@@ -7,6 +7,10 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../widgets/category_chip.dart';
 import '../../providers/app_providers.dart';
+import '../calendar/daily_journal_view.dart';
+import '../tasks/task_controller.dart';
+import '../task_detail/task_detail_sheet.dart';
+import 'dart:ui';
 
 class StatsScreen extends ConsumerWidget {
   const StatsScreen({super.key});
@@ -91,6 +95,61 @@ class StatsScreen extends ConsumerWidget {
                 child: BarChart(
                   BarChartData(
                     maxY: maxY,
+                    barTouchData: BarTouchData(
+                      touchCallback: (FlTouchEvent event, barTouchResponse) {
+                        if (!event.isInterestedForInteractions ||
+                            barTouchResponse == null ||
+                            barTouchResponse.spot == null) {
+                          return;
+                        }
+                        if (event is FlTapUpEvent) {
+                          final idx = barTouchResponse.spot!.touchedBarGroupIndex;
+                          final day = week[idx].day;
+                          
+                          showModalBottomSheet(
+                            context: context,
+                            backgroundColor: Colors.transparent,
+                            isScrollControlled: true,
+                            builder: (ctx) {
+                              return BackdropFilter(
+                                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                                child: Container(
+                                  height: MediaQuery.of(context).size.height * 0.75,
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.8),
+                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+                                    border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.2))),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Container(
+                                        margin: const EdgeInsets.only(top: 12, bottom: 8),
+                                        width: 40,
+                                        height: 4,
+                                        decoration: BoxDecoration(
+                                          color: Colors.grey.withValues(alpha: 0.3),
+                                          borderRadius: BorderRadius.circular(2),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: DailyJournalView(
+                                          date: day,
+                                          tasks: tasks,
+                                          categories: List.castFrom(categories),
+                                          onTapTask: (id) => showTaskDetailSheet(ctx, id),
+                                          onToggleTask: (task) => ref.read(taskControllerProvider).toggle(task),
+                                          onDeleteTask: (id) => ref.read(taskControllerProvider).delete(id),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        }
+                      },
+                    ),
                     borderData: FlBorderData(show: false),
                     gridData: const FlGridData(show: false),
                     titlesData: FlTitlesData(

@@ -36,6 +36,12 @@ class AuthService {
 
   Future<void> signOut() => _auth.signOut();
 
+  User? get currentUser => _auth.currentUser;
+
+  /// Deletes the Firebase Auth user. May throw a FirebaseAuthException with
+  /// code 'requires-recent-login' if the session is too old.
+  Future<void> deleteAccount() => _auth.currentUser!.delete();
+
   Future<void> sendPasswordReset(String email) =>
       _auth.sendPasswordResetEmail(email: email.trim());
 
