@@ -1,5 +1,7 @@
 # RiseList 🎙️ — Speak your day, we organize it
 
+🌐 **Landing Page & App Download:** [rise-list.vercel.app](https://rise-list.vercel.app)
+
 A voice-powered to-do app built in **Flutter** for a university student who also works a
 job. Every morning you talk through what you need to do; RiseList uses **AI** to turn your
 rambling into a clean, **prioritized, time-scheduled** task list — then keeps you on track
