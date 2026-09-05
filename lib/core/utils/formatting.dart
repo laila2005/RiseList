@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../theme/app_colors.dart';
 
 /// Shared formatting + display helpers.
@@ -14,24 +15,17 @@ class Fmt {
 
   static String time(DateTime? dt) => dt == null ? '' : _time.format(dt);
 
-  static String dayLabel(DateTime dt) {
+  static String dayLabel(DateTime dt, L l) {
     final now = DateTime.now();
     final d = DateTime(dt.year, dt.month, dt.day);
     final today = DateTime(now.year, now.month, now.day);
     final diff = d.difference(today).inDays;
     return switch (diff) {
-      0 => 'Today',
-      1 => 'Tomorrow',
-      -1 => 'Yesterday',
+      0 => l.dayToday,
+      1 => l.dayTomorrow,
+      -1 => l.dayYesterday,
       _ => _monthDay.format(dt),
     };
-  }
-
-  static String greeting() {
-    final h = DateTime.now().hour;
-    if (h < 12) return 'Good morning';
-    if (h < 17) return 'Good afternoon';
-    return 'Good evening';
   }
 
   static String duration(int? minutes) {

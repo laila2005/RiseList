@@ -107,7 +107,7 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
                   if (task.scheduledStart != null)
                     _meta(
                       Icons.schedule_rounded,
-                      '${Fmt.dayLabel(task.scheduledStart!)}, '
+                      '${Fmt.dayLabel(task.scheduledStart!, L.of(context))}, '
                           '${Fmt.time(task.scheduledStart)}',
                     ),
                   if (task.estimatedMinutes != null)

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/motivational_messages.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/utils/formatting.dart';
 import '../../models/task.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/app_providers.dart';
@@ -48,7 +47,7 @@ class HomeScreen extends ConsumerWidget {
               total: progress.total,
               message: motivationOn
                   ? MotivationalMessages.pick(
-                      MotivationalMessages.greetings, daySeed)
+                      MotivationalMessages.greetings(L.of(context)), daySeed)
                   : '',
             ),
           ),
@@ -173,7 +172,7 @@ class HomeScreen extends ConsumerWidget {
     await ref.read(taskControllerProvider).toggle(task);
     if (!wasDone && context.mounted) {
       final msg = MotivationalMessages.pick(
-          MotivationalMessages.onComplete, task.title.hashCode);
+          MotivationalMessages.onComplete(L.of(context)), task.title.hashCode);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
@@ -265,7 +264,10 @@ class _Header extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${Fmt.greeting()}${name.isEmpty ? '' : ', ${name.split(' ').first}'}!',
+                      L.of(context).homeGreeting(
+                        MotivationalMessages.greeting(L.of(context)),
+                        name.isEmpty ? '' : name.split(' ').first,
+                      ),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 22,

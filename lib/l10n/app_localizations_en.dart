@@ -763,4 +763,61 @@ class LEn extends L {
 
   @override
   String get taskDone => 'Done';
+
+  @override
+  String get motivation1 => 'Let\'s make today count.';
+
+  @override
+  String get motivation2 => 'One task at a time — you\'ve got this.';
+
+  @override
+  String get motivation3 => 'Small steps, big wins.';
+
+  @override
+  String get motivation4 => 'Future you will thank present you.';
+
+  @override
+  String get motivation5 => 'Progress over perfection.';
+
+  @override
+  String get motivation6 => 'You\'re more capable than you think.';
+
+  @override
+  String get motivation7 => 'Focus on what matters first.';
+
+  @override
+  String get motivation8 => 'Crush the day, one task at a time.';
+
+  @override
+  String get complete1 => 'Nice work! 🎉';
+
+  @override
+  String get complete2 => 'Another one down! 💪';
+
+  @override
+  String get complete3 => 'You\'re on fire! 🔥';
+
+  @override
+  String get complete4 => 'Keep that momentum going!';
+
+  @override
+  String get complete5 => 'Look at you go! ⭐';
+
+  @override
+  String get complete6 => 'That\'s the spirit!';
+
+  @override
+  String get complete7 => 'Crushed it!';
+
+  @override
+  String get complete8 => 'Productivity unlocked. 🚀';
+
+  @override
+  String get dayToday => 'Today';
+
+  @override
+  String get dayTomorrow => 'Tomorrow';
+
+  @override
+  String get dayYesterday => 'Yesterday';
 }

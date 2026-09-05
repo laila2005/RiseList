@@ -205,7 +205,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   icon: Icon(Icons.schedule_rounded),
                   label: Text(_scheduled == null
                       ? L.of(context).reviewSetTime
-                      : '${Fmt.dayLabel(_scheduled!)}, ${Fmt.time(_scheduled!)}'),
+                      : '${Fmt.dayLabel(_scheduled!, L.of(context))}, ${Fmt.time(_scheduled!)}'),
                   onPressed: _pickDateTime,
                 ),
               ),

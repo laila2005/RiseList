@@ -1380,6 +1380,120 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Done'**
   String get taskDone;
+
+  /// No description provided for @motivation1.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s make today count.'**
+  String get motivation1;
+
+  /// No description provided for @motivation2.
+  ///
+  /// In en, this message translates to:
+  /// **'One task at a time — you\'ve got this.'**
+  String get motivation2;
+
+  /// No description provided for @motivation3.
+  ///
+  /// In en, this message translates to:
+  /// **'Small steps, big wins.'**
+  String get motivation3;
+
+  /// No description provided for @motivation4.
+  ///
+  /// In en, this message translates to:
+  /// **'Future you will thank present you.'**
+  String get motivation4;
+
+  /// No description provided for @motivation5.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress over perfection.'**
+  String get motivation5;
+
+  /// No description provided for @motivation6.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re more capable than you think.'**
+  String get motivation6;
+
+  /// No description provided for @motivation7.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus on what matters first.'**
+  String get motivation7;
+
+  /// No description provided for @motivation8.
+  ///
+  /// In en, this message translates to:
+  /// **'Crush the day, one task at a time.'**
+  String get motivation8;
+
+  /// No description provided for @complete1.
+  ///
+  /// In en, this message translates to:
+  /// **'Nice work! 🎉'**
+  String get complete1;
+
+  /// No description provided for @complete2.
+  ///
+  /// In en, this message translates to:
+  /// **'Another one down! 💪'**
+  String get complete2;
+
+  /// No description provided for @complete3.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on fire! 🔥'**
+  String get complete3;
+
+  /// No description provided for @complete4.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep that momentum going!'**
+  String get complete4;
+
+  /// No description provided for @complete5.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at you go! ⭐'**
+  String get complete5;
+
+  /// No description provided for @complete6.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s the spirit!'**
+  String get complete6;
+
+  /// No description provided for @complete7.
+  ///
+  /// In en, this message translates to:
+  /// **'Crushed it!'**
+  String get complete7;
+
+  /// No description provided for @complete8.
+  ///
+  /// In en, this message translates to:
+  /// **'Productivity unlocked. 🚀'**
+  String get complete8;
+
+  /// No description provided for @dayToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dayToday;
+
+  /// No description provided for @dayTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get dayTomorrow;
+
+  /// No description provided for @dayYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get dayYesterday;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

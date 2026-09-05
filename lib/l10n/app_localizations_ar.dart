@@ -794,4 +794,61 @@ class LAr extends L {
 
   @override
   String get taskDone => 'مكتملة';
+
+  @override
+  String get motivation1 => 'خلّي النهارده يفرق.';
+
+  @override
+  String get motivation2 => 'مهمة واحدة في كل مرة — أنت قادر.';
+
+  @override
+  String get motivation3 => 'خطوات صغيرة، إنجازات كبيرة.';
+
+  @override
+  String get motivation4 => 'أنت في المستقبل سيشكرك على اليوم.';
+
+  @override
+  String get motivation5 => 'التقدّم أهم من الكمال.';
+
+  @override
+  String get motivation6 => 'أنت أقدر مما تظن.';
+
+  @override
+  String get motivation7 => 'ابدأ بالأهم.';
+
+  @override
+  String get motivation8 => 'انتصر على يومك، مهمة بمهمة.';
+
+  @override
+  String get complete1 => 'عمل رائع! 🎉';
+
+  @override
+  String get complete2 => 'واحدة كمان خلصت! 💪';
+
+  @override
+  String get complete3 => 'أنت مشتعل! 🔥';
+
+  @override
+  String get complete4 => 'حافظ على هذا الإيقاع!';
+
+  @override
+  String get complete5 => 'ما شاء الله عليك! ⭐';
+
+  @override
+  String get complete6 => 'هذه هي الروح!';
+
+  @override
+  String get complete7 => 'أنجزتها!';
+
+  @override
+  String get complete8 => 'تم فتح الإنتاجية. 🚀';
+
+  @override
+  String get dayToday => 'اليوم';
+
+  @override
+  String get dayTomorrow => 'غدًا';
+
+  @override
+  String get dayYesterday => 'أمس';
 }
