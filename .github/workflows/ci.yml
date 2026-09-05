@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  flutter:
+    name: Analyze & test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - run: flutter pub get
+
+      # Generated sources are committed, so a stale .freezed.dart or a
+      # missing l10n key would otherwise only surface at build time.
+      - name: Check generated code is current
+        run: |
+          dart run build_runner build
+          flutter gen-l10n
+          git diff --exit-code || {
+            echo "::error::Generated code is out of date — run build_runner and gen-l10n, then commit."
+            exit 1
+          }
+
+      - run: flutter analyze
+
+      - run: flutter test
+
+      # A release build catches what analyze does not: const evaluation,
+      # tree-shaking failures, and native/Gradle breakage.
+      - name: Release build (no signing)
+        run: flutter build apk --release --dart-define=AI_ENDPOINT=https://example.invalid
+
+  functions:
+    name: Typecheck backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - run: npm ci
+        working-directory: functions
+      - run: npx tsc --noEmit
+        working-directory: functions
+
+  secrets:
+    name: No secrets in source
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The AI endpoint token used to ship inside every APK as a
+      # String.fromEnvironment default. This makes that a build failure
+      # rather than something discovered months later.
+      - name: Scan for shipped credentials
+        run: |
+          if grep -rInE "voca-app-|web\.val\.run|BEGIN (RSA )?PRIVATE KEY" \
+               --include="*.dart" --include="*.ts" --include="*.yaml" \
+               lib valtown functions/src 2>/dev/null; then
+            echo "::error::A credential or live endpoint is hardcoded in source."
+            exit 1
+          fi
+          echo "clean"
