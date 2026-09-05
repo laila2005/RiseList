@@ -7,26 +7,32 @@ job. Every morning you talk through what you need to do; RiseList uses **AI** to
 rambling into a clean, **prioritized, time-scheduled** task list — then keeps you on track
 with reminders, streaks, and encouragement.
 
-This build uses a **100% free** backend: **Firebase (free Spark plan)** for login + data,
-and a tiny **Val Town** endpoint calling **Google Gemini's free API tier** for the voice
-parsing. **No credit card required anywhere.**
+The backend is **Firebase** (auth, Firestore, and a Cloud Function that holds the Gemini key
+and enforces spend limits) plus **Google Gemini 2.5 Flash** for the voice parsing. Running
+cost is roughly **$0.005 per voice plan** — about $0.15 per active user per month.
 
 ---
 
 ## Architecture
 
 ```
-Flutter app ──► speech_to_text (on-device) ──► transcript
-     │                                              │
-     │  HTTPS POST (with shared token) ─────────────┤
-     ▼                                              ▼
-Firestore  ◄── batch write parsed tasks ◄── Val Town endpoint ──► Gemini API (free tier)
-(Spark plan, sync + offline)                 (holds GEMINI_API_KEY)
-     │
+Flutter app ──► record (16 kHz mono AAC) ──► audio clip
+     │                                            │
+     │  callable + Firebase ID token + App Check ─┤
+     ▼                                            ▼
+Firestore  ◄── batch write parsed tasks ◄── parseTasks (Cloud Function) ──► Gemini 2.5 Flash
+(sync + offline)                            holds GEMINI_API_KEY,                    │
+     │                                      meters quota, caps spend  ◄──────────────┘
 flutter_local_notifications (reminders + briefing)
 ```
 
-The Gemini API key lives **only** on the Val Town server — never in the app.
+**There is no on-device speech recognition.** The app records a compressed clip and Gemini
+transcribes *and* structures it in a single call — which is what makes mixed Arabic/English
+code-switching work.
+
+Nothing sensitive ships in the APK: there is no endpoint URL and no shared token. The
+Firebase SDK resolves the function and attaches the caller's ID token plus App Check
+attestation, and the Gemini key lives only in Cloud Functions' secret store.
 
 ---
 
@@ -53,33 +59,42 @@ Deploy the security rules (works on Spark, no billing):
 firebase deploy --only firestore:rules
 ```
 
-### 2. Get a free Gemini API key
+### 2. Get a Gemini API key
 
-Go to **[aistudio.google.com/apikey](https://aistudio.google.com/apikey)**, sign in with your
-Google account, and click **Create API key**. This is on Gemini's free tier — no card needed.
-Copy the key.
+Go to **[aistudio.google.com/apikey](https://aistudio.google.com/apikey)** and click
+**Create API key**.
 
-### 3. Deploy the AI endpoint on Val Town (free)
+Use the **paid tier** for anything you distribute. On the free tier Google may use submitted
+content to improve its products, and *"human reviewers may read, annotate, and process your
+API input and output"* — which, for an app that uploads voice recordings, you cannot honestly
+disclose to users. The paid tier states the opposite. It costs roughly **$0.005 per voice
+plan** (about $0.15/user/month at one plan a day), and prepaid credits cap your exposure
+without putting a card on file.
 
-1. Go to **[val.town](https://www.val.town)** and sign in (you can use your Google account).
-2. **New → HTTP val**, then paste the entire contents of
-   [valtown/parse_tasks.ts](valtown/parse_tasks.ts).
-3. Open the val's **Settings → Environment Variables** and add two:
-   - `GEMINI_API_KEY` = the key from step 2
-   - `APP_TOKEN` = any random string you make up (e.g. a long password) — this just stops
-     strangers from spending your Gemini quota.
-4. Copy the val's **HTTP endpoint URL** (looks like `https://yourname-parse_tasks.web.val.run`).
+The free tier is also **not permitted at all** for users in the EEA, Switzerland or the UK.
 
-### 4. Point the app at your endpoint
+### 3. Deploy the AI backend
 
-Open [lib/core/app_config.dart](lib/core/app_config.dart) and set:
-- `aiEndpoint` default → your Val Town URL
-- `aiToken` default → the same `APP_TOKEN` you set on the val
+The parser runs as a Firebase callable function, `parseTasks`, in [functions/](functions/).
+This needs the **Blaze** plan — its free allowance (2M invocations/month) is far above what
+this app uses, and it buys per-user identity, App Check attestation and a hard concurrency
+ceiling.
 
-(Or pass them at run time without editing the file:
-`flutter run --dart-define=AI_ENDPOINT=<url> --dart-define=AI_TOKEN=<token>`.)
+```bash
+cd functions && npm install && cd ..
+firebase functions:secrets:set GEMINI_API_KEY     # paste the key from step 2
+firebase deploy --only functions,firestore:rules
+```
 
-### 5. Run it
+Then register App Check with **Play Integrity** in the Firebase console
+(*Build → App Check*) — the function runs with `enforceAppCheck: true`, and without it
+requests are rejected. For local development, register a debug token.
+
+Spend controls are enforced server-side and configured at the top of
+[functions/src/quota.ts](functions/src/quota.ts): per-user daily allowance in audio seconds,
+a global daily budget circuit breaker, burst limiting, and request idempotency.
+
+### 4. Run it
 
 ```bash
 flutter pub get
@@ -127,14 +142,20 @@ functions/                   # OPTIONAL: a Claude/Firebase-Functions version of 
 
 ## How the voice flow works
 
-1. Tap the mic (home FAB) → `speech_to_text` streams a live transcript with a waveform.
-2. Tap to finish → the transcript is POSTed to your Val Town endpoint (with the shared token).
-3. The endpoint calls **Gemini** with a strict `responseSchema` so it always returns valid
-   structured JSON — tasks with title, category, priority, order, scheduled time, duration.
+1. Tap the mic (home FAB) → the clip records as 16 kHz mono AAC with a live waveform, capped
+   at 8 minutes. An 8-minute capture is ~1.9 MB; the same audio as WAV was ~15.4 MB, and
+   Gemini charges by *duration* not bytes, so the compression is free.
+2. Tap to finish → the clip goes to the `parseTasks` callable, which verifies the caller,
+   meters their quota in audio seconds, and checks the global spend breaker before spending
+   anything.
+3. The function calls **Gemini** with a strict `responseSchema`, so it always returns valid
+   structured JSON — title, category, priority, order, scheduled time, duration, subtasks.
+   Gemini transcribes and structures in one pass, which is how mixed Arabic/English survives.
 4. The **Review screen** shows editable cards (tweak time/priority/category, reorder, delete).
 5. **Confirm** → tasks are batch-written to Firestore and reminders are scheduled.
 
-Gemini's free tier rate limits naturally cap usage; the shared token keeps the endpoint private.
+Quota is metered server-side in audio seconds — counting *calls* would let one 8-minute note
+cost four times a 2-minute one for the same credit.
 
 ---
 
