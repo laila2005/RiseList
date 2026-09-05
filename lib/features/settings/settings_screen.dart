@@ -2,12 +2,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../models/task_category.dart';
 import '../../providers/app_providers.dart';
+import '../../services/ai_quota_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/firebase_providers.dart';
 import '../../services/firestore_service.dart';
@@ -16,7 +17,11 @@ import '../../services/notification_service.dart';
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  Future<void> _save(WidgetRef ref, AppSettings settings) async {
+  Future<void> _save(
+      BuildContext context, WidgetRef ref, AppSettings settings) async {
+    // Read the localised notification body before any await — context must not
+    // be used across an async gap.
+    final briefingBody = L.of(context).briefingBody;
     final uid = ref.read(currentUidProvider);
     if (uid == null) return;
     await ref.read(firestoreServiceProvider).updateSettings(uid, settings.toJson());
@@ -27,7 +32,7 @@ class SettingsScreen extends ConsumerWidget {
       await notif.scheduleMorningBriefing(
         hour: int.tryParse(parts[0]) ?? 7,
         minute: int.tryParse(parts.length > 1 ? parts[1] : '30') ?? 30,
-        body: 'Open RiseList and plan your day with your voice. You\'ve got this!',
+        body: briefingBody,
       );
     } else {
       await notif.cancelMorningBriefing();
@@ -36,12 +41,13 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = L.of(context);
     final settings = ref.watch(settingsProvider);
     final profile = ref.watch(userProfileProvider);
     final categories = ref.watch(categoriesProvider).value ?? const [];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(l.settingsTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
         children: [
@@ -51,70 +57,90 @@ class SettingsScreen extends ConsumerWidget {
             streak: profile?.currentStreak ?? 0,
           ),
           const SizedBox(height: 20),
-          _sectionTitle('Appearance', Icons.palette_rounded),
+          _sectionTitle(l.settingsSectionAppearance, Icons.palette_rounded),
           Card(
             child: Column(
               children: [
                 ListTile(
                   leading: const Icon(Icons.palette_rounded),
-                  title: const Text('Theme'),
+                  title: Text(l.settingsTheme),
                   trailing: DropdownButton<String>(
                     value: settings.themeMode,
                     underline: const SizedBox.shrink(),
-                    items: const [
-                      DropdownMenuItem(value: 'system', child: Text('System')),
-                      DropdownMenuItem(value: 'light', child: Text('Light')),
-                      DropdownMenuItem(value: 'dark', child: Text('Dark')),
+                    items: [
+                      DropdownMenuItem(value: 'system', child: Text(l.settingsThemeSystem)),
+                      DropdownMenuItem(value: 'light', child: Text(l.settingsThemeLight)),
+                      DropdownMenuItem(value: 'dark', child: Text(l.settingsThemeDark)),
                     ],
                     onChanged: (v) =>
-                        _save(ref, settings.copyWith(themeMode: v ?? 'system')),
+                        _save(context, ref, settings.copyWith(themeMode: v ?? 'system')),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.translate_rounded),
+                  title: Text(l.settingsLanguage),
+                  trailing: DropdownButton<String>(
+                    value: settings.languageCode,
+                    underline: const SizedBox.shrink(),
+                    items: [
+                      DropdownMenuItem(
+                        value: 'system',
+                        child: Text(l.settingsLanguageSystem),
+                      ),
+                      // Language names stay in their own language — that is
+                      // how a person scanning for their language finds it.
+                      const DropdownMenuItem(
+                          value: 'en', child: Text('English')),
+                      const DropdownMenuItem(
+                          value: 'ar', child: Text('العربية')),
+                    ],
+                    onChanged: (v) => _save(context, ref, settings.copyWith(languageCode: v ?? 'system')),
                   ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 18),
-          _sectionTitle('Reminders & motivation', Icons.notifications_active_rounded),
+          _sectionTitle(l.settingsSectionReminders, Icons.notifications_active_rounded),
           Card(
             child: Column(
               children: [
                 SwitchListTile(
                   secondary: const Icon(Icons.notifications_active_rounded),
-                  title: const Text('Task reminders'),
-                  subtitle: const Text('Get nudged before each task'),
+                  title: Text(l.settingsTaskReminders),
+                  subtitle: Text(l.settingsTaskRemindersBody),
                   value: settings.remindersEnabled,
                   onChanged: (v) =>
-                      _save(ref, settings.copyWith(remindersEnabled: v)),
+                      _save(context, ref, settings.copyWith(remindersEnabled: v)),
                 ),
                 ListTile(
                   enabled: settings.remindersEnabled,
                   leading: const Icon(Icons.timer_rounded),
-                  title: const Text('Remind me before'),
+                  title: Text(l.settingsRemindBefore),
                   trailing: DropdownButton<int>(
                     value: settings.reminderLeadMinutes,
                     underline: const SizedBox.shrink(),
                     items: const [5, 10, 15, 30, 60]
                         .map((m) =>
-                            DropdownMenuItem(value: m, child: Text('$m min')))
+                            DropdownMenuItem(value: m, child: Text(l.settingsMinutes(m))))
                         .toList(),
                     onChanged: settings.remindersEnabled
-                        ? (v) => _save(
-                            ref, settings.copyWith(reminderLeadMinutes: v ?? 15))
+                        ? (v) => _save(context, ref, settings.copyWith(reminderLeadMinutes: v ?? 15))
                         : null,
                   ),
                 ),
                 SwitchListTile(
                   secondary: const Icon(Icons.wb_sunny_rounded),
-                  title: const Text('Morning briefing'),
-                  subtitle: Text('Daily at ${settings.morningBriefingTime}'),
+                  title: Text(l.settingsMorningBriefing),
+                  subtitle: Text(l.settingsMorningBriefingBody(settings.morningBriefingTime)),
                   value: settings.morningBriefingEnabled,
                   onChanged: (v) =>
-                      _save(ref, settings.copyWith(morningBriefingEnabled: v)),
+                      _save(context, ref, settings.copyWith(morningBriefingEnabled: v)),
                 ),
                 ListTile(
                   enabled: settings.morningBriefingEnabled,
                   leading: const Icon(Icons.schedule_rounded),
-                  title: const Text('Briefing time'),
+                  title: Text(l.settingsBriefingTime),
                   trailing: Text(settings.morningBriefingTime),
                   onTap: settings.morningBriefingEnabled
                       ? () async {
@@ -128,10 +154,11 @@ class SettingsScreen extends ConsumerWidget {
                                       30,
                             ),
                           );
-                          if (picked != null) {
+                          // context is used after an await, so re-check it.
+                          if (picked != null && context.mounted) {
                             final t =
                                 '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-                            _save(ref,
+                            _save(context, ref,
                                 settings.copyWith(morningBriefingTime: t));
                           }
                         }
@@ -139,16 +166,16 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 SwitchListTile(
                   secondary: const Icon(Icons.emoji_emotions_rounded),
-                  title: const Text('Encouraging messages'),
+                  title: Text(l.settingsEncouraging),
                   value: settings.motivationEnabled,
                   onChanged: (v) =>
-                      _save(ref, settings.copyWith(motivationEnabled: v)),
+                      _save(context, ref, settings.copyWith(motivationEnabled: v)),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 18),
-          _sectionTitle('Categories', Icons.label_rounded),
+          _sectionTitle(l.settingsSectionCategories, Icons.label_rounded),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -177,7 +204,7 @@ class SettingsScreen extends ConsumerWidget {
                   const SizedBox(height: 8),
                   TextButton.icon(
                     icon: const Icon(Icons.add_rounded),
-                    label: const Text('Add category'),
+                    label: Text(l.settingsAddCategory),
                     onPressed: () => _addCategory(context, ref, categories.length),
                   ),
                 ],
@@ -185,14 +212,15 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 18),
-          _sectionTitle('Smart Routines', Icons.auto_awesome_rounded),
+          _sectionTitle(l.settingsSectionRoutines, Icons.auto_awesome_rounded),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Say "start [routine name]" to auto-create these tasks.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  Text(l.settingsRoutinesHelp,
+                      style: const TextStyle(fontSize: 12, color: Colors.grey)),
                   const SizedBox(height: 8),
                   if (settings.routines.isNotEmpty)
                     ListView.separated(
@@ -218,7 +246,7 @@ class SettingsScreen extends ConsumerWidget {
                                 icon: const Icon(Icons.delete_rounded, size: 20, color: AppColors.danger),
                                 onPressed: () {
                                   final r = Map<String, String>.from(settings.routines)..remove(key);
-                                  _save(ref, settings.copyWith(routines: r));
+                                  _save(context, ref, settings.copyWith(routines: r));
                                 },
                               ),
                             ],
@@ -228,7 +256,7 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                   TextButton.icon(
                     icon: const Icon(Icons.add_rounded),
-                    label: const Text('Add routine'),
+                    label: Text(l.settingsAddRoutine),
                     onPressed: () => _editRoutine(context, ref, settings, null, null),
                   ),
                 ],
@@ -236,7 +264,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 18),
-          _sectionTitle('AI & extras', Icons.smart_toy_rounded),
+          _sectionTitle(l.settingsSectionAi, Icons.smart_toy_rounded),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -245,60 +273,12 @@ class SettingsScreen extends ConsumerWidget {
                 children: [
                   ListTile(
                     leading: const Icon(Icons.widgets_rounded),
-                    title: const Text('Widget Customization'),
-                    subtitle: const Text('Change colors, styles, and data scope'),
+                    title: Text(l.settingsWidgetCustomization),
+                    subtitle: Text(l.settingsWidgetCustomizationBody),
                     onTap: () => context.push('/settings/widgets'),
                   ),
                   const Divider(),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.06),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Unlock unlimited voice notes — completely free!',
-                          style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary, fontSize: 13),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '1. Tap "Get free API key" to open Google AI Studio (100% free and secure).\n'
-                          '2. Sign in with your Google account.\n'
-                          '3. Tap "Create API Key" and copy it.\n'
-                          '4. Paste it below and tap Save to remove all limits!',
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade700, height: 1.4),
-                        ),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                          label: const Text('Get free API key'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.primary,
-                            side: const BorderSide(color: AppColors.primary),
-                          ),
-                          onPressed: () async {
-                            final url =
-                                Uri.parse('https://aistudio.google.com/app/apikey');
-                            await launchUrl(url,
-                                mode: LaunchMode.externalApplication);
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _ApiKeyField(
-                    initialValue: settings.customGeminiKey,
-                    onSave: (val) => _save(
-                      ref,
-                      settings.copyWith(
-                          customGeminiKey: val.isEmpty ? null : val),
-                    ),
-                  ),
+                  const _AiUsageMeter(),
 ],
               ),
             ),
@@ -306,7 +286,7 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: 24),
           OutlinedButton.icon(
             icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
-            label: const Text('Sign out',
+            label: Text(l.settingsSignOut,
                 style: TextStyle(color: AppColors.danger)),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 14),
@@ -322,7 +302,7 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           TextButton(
             onPressed: () => _confirmDeleteAccount(context, ref),
-            child: Text('Delete account',
+            child: Text(l.settingsDeleteAccount,
                 style: TextStyle(color: Colors.grey.shade600)),
           ),
           const SizedBox(height: 8),
@@ -332,23 +312,21 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
+    final l = L.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete account?'),
-        content: const Text(
-          'This permanently deletes your account and ALL your tasks, '
-          'categories and settings. This cannot be undone.',
-        ),
+        title: Text(l.settingsDeleteTitle),
+        content: Text(l.settingsDeleteBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(l.actionCancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete everything'),
+            child: Text(l.settingsDeleteConfirm),
           ),
         ],
       ),
@@ -371,45 +349,44 @@ class SettingsScreen extends ConsumerWidget {
         // Data is already gone; ask them to sign in again to finish.
         await ref.read(authServiceProvider).signOut();
         router.go('/auth');
-        messenger.showSnackBar(const SnackBar(
-          content: Text(
-            'Your data was deleted. Please sign in once more to finish removing your account.',
-          ),
+        messenger.showSnackBar(SnackBar(
+          content: Text(l.settingsDeleteSignInAgain),
         ));
         return;
       }
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not delete account: ${e.message}')),
+        SnackBar(content: Text(l.settingsDeleteFailed(e.message ?? ''))),
       );
     }
   }
 
   Future<void> _editRoutine(BuildContext context, WidgetRef ref, AppSettings settings, String? initialName, String? initialTasks) async {
+    final l = L.of(context);
     final nameController = TextEditingController(text: initialName);
     final tasksController = TextEditingController(text: initialTasks);
 
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(initialName == null ? 'New Routine' : 'Edit Routine'),
+        title: Text(initialName == null ? l.settingsNewCategory : l.actionEdit),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: nameController,
-              decoration: const InputDecoration(labelText: 'Routine Name (e.g., Morning)'),
+              decoration: InputDecoration(labelText: l.settingsRoutineName),
               autofocus: initialName == null,
             ),
             const SizedBox(height: 12),
             TextField(
               controller: tasksController,
-              decoration: const InputDecoration(labelText: 'Tasks (comma separated)'),
+              decoration: InputDecoration(labelText: l.settingsRoutineTasks),
               maxLines: 3,
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(l.actionCancel)),
           TextButton(
             onPressed: () {
               final name = nameController.text.trim();
@@ -420,11 +397,11 @@ class SettingsScreen extends ConsumerWidget {
                   r.remove(initialName);
                 }
                 r[name] = tasks;
-                _save(ref, settings.copyWith(routines: r));
+                _save(context, ref, settings.copyWith(routines: r));
               }
               Navigator.pop(context);
             },
-            child: const Text('Save'),
+            child: Text(l.actionSave),
           ),
         ],
       ),
@@ -433,11 +410,12 @@ class SettingsScreen extends ConsumerWidget {
 
   Future<void> _addCategory(
       BuildContext context, WidgetRef ref, int index) async {
+    final l = L.of(context);
     final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('New category'),
+        title: Text(l.settingsNewCategory),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -445,7 +423,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(ctx), child: Text(l.actionCancel)),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, controller.text.trim()),
               child: const Text('Add')),
@@ -483,133 +461,87 @@ class SettingsScreen extends ConsumerWidget {
       );
 }
 
-/// Editable API-key field with an explicit Save button + saved confirmation,
-/// so the user always knows their key was stored (no silent auto-save).
-class _ApiKeyField extends StatefulWidget {
-  const _ApiKeyField({required this.initialValue, required this.onSave});
-  final String? initialValue;
-  final Future<void> Function(String value) onSave;
+/// Live "time left today" meter for AI planning.
+///
+/// Reads the allowance document the Cloud Function writes, so this always
+/// reflects what the server will actually enforce rather than a local guess.
+/// Replaces the old bring-your-own-key panel: that stored a third-party
+/// credential in plaintext Firestore, and the backend no longer accepts one.
+class _AiUsageMeter extends ConsumerWidget {
+  const _AiUsageMeter();
 
   @override
-  State<_ApiKeyField> createState() => _ApiKeyFieldState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final quota = ref.watch(aiQuotaProvider);
+    final l = L.of(context);
 
-class _ApiKeyFieldState extends State<_ApiKeyField> {
-  late final TextEditingController _controller;
-  late String _savedValue;
-  bool _saving = false;
-  bool _obscure = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _savedValue = widget.initialValue ?? '';
-    _controller = TextEditingController(text: _savedValue);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  bool get _dirty => _controller.text.trim() != _savedValue;
-
-  Future<void> _save() async {
-    final value = _controller.text.trim();
-    setState(() => _saving = true);
-    await widget.onSave(value);
-    if (!mounted) return;
-    setState(() {
-      _savedValue = value;
-      _saving = false;
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(value.isEmpty
-            ? 'API key removed.'
-            : 'API key saved — limits removed 🎉'),
-        backgroundColor: AppColors.success,
+    return quota.when(
+      loading: () => ListTile(
+        leading: const Icon(Icons.mic_rounded),
+        title: Text(l.settingsVoicePlanning),
+        subtitle: Text(l.settingsAllowanceChecking),
       ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final hasSavedKey = _savedValue.isNotEmpty;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          controller: _controller,
-          obscureText: _obscure,
-          autocorrect: false,
-          enableSuggestions: false,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            labelText: 'Custom Gemini API Key',
-            hintText: 'AIzaSy...',
-            border: const OutlineInputBorder(),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            suffixIcon: IconButton(
-              icon: Icon(
-                  _obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded),
-              tooltip: _obscure ? 'Show' : 'Hide',
-              onPressed: () => setState(() => _obscure = !_obscure),
-            ),
-          ),
-        ),
-        if (hasSavedKey && !_dirty) ...[
-          const SizedBox(height: 8),
-          Row(
+      error: (_, _) => ListTile(
+        leading: const Icon(Icons.mic_rounded),
+        title: Text(l.settingsVoicePlanning),
+        subtitle: Text(l.settingsAllowanceError),
+      ),
+      data: (q) {
+        if (q.unlimited) {
+          return ListTile(
+            leading: const Icon(Icons.workspace_premium_rounded,
+                color: AppColors.success),
+            title: Text(l.settingsVoicePlanning),
+            subtitle: Text(l.settingsAllowanceUnlimited),
+          );
+        }
+        final usedMin = (q.usedSeconds / 60).floor();
+        final totalMin = (q.limitSeconds / 60).round();
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.check_circle_rounded,
-                  color: AppColors.success, size: 18),
-              const SizedBox(width: 6),
-              const Expanded(
-                child: Text('Key active — unlimited voice notes',
-                    overflow: TextOverflow.ellipsis,
+              Row(
+                children: [
+                  const Icon(Icons.mic_rounded, size: 20),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(l.settingsVoicePlanningToday,
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                  ),
+                  Text(
+                    L.of(context).settingsAllowanceUsed(usedMin, totalMin),
                     style: TextStyle(
-                        color: AppColors.success,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600)),
+                      color:
+                          q.exhausted ? AppColors.danger : Colors.grey.shade600,
+                    ),
+                  ),
+                ],
               ),
-              TextButton(
-                onPressed: _saving
-                    ? null
-                    : () {
-                        _controller.clear();
-                        _save();
-                      },
-                child: Text('Remove',
-                    style: TextStyle(color: Colors.grey.shade600)),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: q.fractionUsed,
+                  minHeight: 6,
+                  backgroundColor: Colors.grey.withValues(alpha: 0.2),
+                  valueColor: AlwaysStoppedAnimation(
+                    q.exhausted ? AppColors.danger : AppColors.primary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                q.exhausted
+                    ? L.of(context).settingsAllowanceResets
+                    : L.of(context).settingsAllowanceLeft(q.remainingMinutes),
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
               ),
             ],
           ),
-        ],
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: (_saving || !_dirty) ? null : _save,
-          icon: _saving
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                      strokeWidth: 2, color: Colors.white))
-              : const Icon(Icons.save_rounded, size: 18),
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-          ),
-          label: Text(_saving
-              ? 'Saving…'
-              : _dirty
-                  ? 'Save API key'
-                  : (hasSavedKey ? 'Saved' : 'Save API key')),
-        ),
-      ],
+        );
+      },
     );
   }
 }
@@ -668,7 +600,7 @@ class _ProfileHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  email.isEmpty ? 'Guest account' : email,
+                  email.isEmpty ? L.of(context).settingsGuestAccount : email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),

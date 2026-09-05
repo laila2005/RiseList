@@ -9,6 +9,10 @@ abstract class AppSettings with _$AppSettings {
   const factory AppSettings({
     /// 'system' | 'light' | 'dark'
     @Default('system') String themeMode,
+
+    /// 'system' | 'en' | 'ar' — follows the device locale unless the user
+    /// picks a language explicitly.
+    @Default('system') String languageCode,
     @Default(15) int reminderLeadMinutes,
 
     /// 24h time "HH:mm" for the daily morning briefing.
@@ -17,7 +21,6 @@ abstract class AppSettings with _$AppSettings {
     @Default(true) bool morningBriefingEnabled,
     @Default(true) bool remindersEnabled,
     @Default({}) Map<String, String> routines,
-    String? customGeminiKey,
   }) = _AppSettings;
 
   factory AppSettings.fromJson(Map<String, dynamic> json) =>

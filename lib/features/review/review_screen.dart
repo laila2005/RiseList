@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatting.dart';
 import '../../models/enums.dart';
@@ -93,7 +94,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final categories = ref.watch(categoriesProvider).value ?? const [];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Confirm your day'),
+        title: Text(L.of(context).reviewTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.go('/'),
@@ -110,8 +111,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'I found ${_drafts.length} task${_drafts.length == 1 ? '' : 's'}. '
-                    'Tweak anything, then confirm.',
+                    L.of(context).reviewFound(_drafts.length),
                     style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
                   ),
                 ),
@@ -120,7 +120,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           ),
           Expanded(
             child: _drafts.isEmpty
-                ? const Center(child: Text('No tasks to add.'))
+                ? Center(child: Text(L.of(context).reviewNothingToAdd))
                 : ReorderableListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
                     itemCount: _drafts.length,
@@ -168,8 +168,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                       strokeWidth: 2, color: Colors.white))
               : const Icon(Icons.check_rounded),
           label: Text(_saving
-              ? 'Saving…'
-              : 'Add ${_drafts.length} task${_drafts.length == 1 ? '' : 's'}'),
+              ? L.of(context).reviewSaving
+              : L.of(context).reviewAddTasks(_drafts.length)),
         ),
       ),
     );
@@ -270,10 +270,10 @@ class _PriorityPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     return PopupMenuButton<int>(
       onSelected: onChanged,
-      itemBuilder: (_) => const [
-        PopupMenuItem(value: 1, child: Text('High priority')),
-        PopupMenuItem(value: 2, child: Text('Medium priority')),
-        PopupMenuItem(value: 3, child: Text('Low priority')),
+      itemBuilder: (context) => [
+        PopupMenuItem(value: 1, child: Text(L.of(context).priorityHigh)),
+        PopupMenuItem(value: 2, child: Text(L.of(context).priorityMedium)),
+        PopupMenuItem(value: 3, child: Text(L.of(context).priorityLow)),
       ],
       child: _pill(
         Icons.flag_rounded,
@@ -329,7 +329,7 @@ class _TimePicker extends StatelessWidget {
       },
       child: _pill(
         Icons.schedule_rounded,
-        value == null ? 'Set time' : Fmt.time(value),
+        value == null ? L.of(context).reviewSetTime : Fmt.time(value),
         AppColors.primary,
       ),
     );

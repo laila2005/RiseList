@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../providers/app_providers.dart';
 import '../../core/theme/app_colors.dart';
 
@@ -57,7 +58,7 @@ class _ZenModeScreenState extends ConsumerState<ZenModeScreen> {
     final task = tasks.where((t) => t.id == widget.taskId).firstOrNull;
 
     if (task == null) {
-      return const Scaffold(body: Center(child: Text('Task not found')));
+      return Scaffold(body: Center(child: Text(L.of(context).zenTaskNotFound)));
     }
 
     return Scaffold(
@@ -108,9 +109,9 @@ class _ZenModeScreenState extends ConsumerState<ZenModeScreen> {
                     ),
                   ),
                 ),
-                const Spacer(),
+                Spacer(),
                 Text(
-                  'FOCUSING ON',
+                  L.of(context).zenFocusingOn,
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.6),
                     letterSpacing: 2,

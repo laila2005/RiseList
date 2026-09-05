@@ -6,6 +6,7 @@ import '../../core/constants/motivational_messages.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatting.dart';
 import '../../models/task.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers/app_providers.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/progress_ring.dart';
@@ -59,7 +60,7 @@ class HomeScreen extends ConsumerWidget {
               child: _StreakBanner(yesterdayCount: yesterdayDone),
             ),
           if (carryover.isNotEmpty) ...[
-            _section(context, 'Carried over', carryover.length),
+            _section(context, L.of(context).homeSectionCarriedOver, carryover.length),
             ..._carryoverSlivers(context, ref, carryover, categories),
           ],
           if (tasks.isEmpty)
@@ -67,16 +68,15 @@ class HomeScreen extends ConsumerWidget {
               hasScrollBody: false,
               child: EmptyState(
                 icon: Icons.mic_none_rounded,
-                title: 'No tasks for today yet',
-                message:
-                    'Tap the mic and tell me what you need to do today — I\'ll turn it into a plan.',
+                title: L.of(context).homeEmptyTitle,
+                message: L.of(context).homeEmptyBody,
               ),
             )
           else ...[
             if (pending.isNotEmpty)
-              _section(context, 'To do', pending.length),
+              _section(context, L.of(context).homeSectionTodo, pending.length),
             ..._taskList(ref, pending, categories, reorderable: true),
-            if (done.isNotEmpty) _section(context, 'Completed', done.length),
+            if (done.isNotEmpty) _section(context, L.of(context).homeSectionCompleted, done.length),
             ..._taskList(ref, done, categories),
             const SliverToBoxAdapter(child: SizedBox(height: 120)),
           ],
@@ -218,7 +218,7 @@ class HomeScreen extends ConsumerWidget {
                   child: TextButton.icon(
                     onPressed: () => _moveToToday(ref, task),
                     icon: const Icon(Icons.arrow_downward_rounded, size: 16),
-                    label: const Text('Move to today'),
+                    label: Text(L.of(context).homeMoveToToday),
                   ),
                 ),
               ],
@@ -296,10 +296,10 @@ class _Header extends StatelessWidget {
               Expanded(
                 child: Text(
                   total == 0
-                      ? 'Your day is a blank canvas.'
+                      ? L.of(context).homeBlankCanvas
                       : done == total
-                          ? 'All done — amazing work today! 🎉'
-                          : '${total - done} task${total - done == 1 ? '' : 's'} left to conquer.',
+                          ? L.of(context).homeAllDone
+                          : L.of(context).homeTasksLeft(total - done),
                   style: const TextStyle(
                       color: Colors.white, fontSize: 15, height: 1.3),
                 ),
@@ -375,7 +375,7 @@ class _StreakBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'You conquered $yesterdayCount tasks yesterday.',
+                  L.of(context).homeStreakYesterday(yesterdayCount),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -384,7 +384,7 @@ class _StreakBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Don\'t break the streak!',
+                  L.of(context).homeStreakDontBreak,
                   style: TextStyle(
                     fontSize: 13,
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),

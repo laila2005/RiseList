@@ -3,8 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../providers/app_providers.dart';
+
+/// Constructed once — this is called inside an itemBuilder, so building a
+/// DateFormat per cell per frame showed up while scrolling.
+final _weekdayFmt = DateFormat.E();
 
 class WeeklyReviewScreen extends ConsumerWidget {
   const WeeklyReviewScreen({super.key});
@@ -51,14 +56,14 @@ class WeeklyReviewScreen extends ConsumerWidget {
     final maxY = (nextWeek.map((e) => e.count).fold<int>(0, (a, b) => a > b ? a : b) + 1).toDouble();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Weekly Review')),
+      appBar: AppBar(title: Text(L.of(context).statsWeeklyReview)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           const Icon(Icons.auto_awesome_rounded, size: 48, color: AppColors.primary),
           const SizedBox(height: 16),
           Text(
-            'Your week in review',
+            L.of(context).weeklyTitle,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
           ),
@@ -70,7 +75,7 @@ class WeeklyReviewScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  Text('Last week', style: TextStyle(color: Colors.grey.shade600, fontWeight: FontWeight.w600)),
+                  Text(L.of(context).weeklyLastWeek, style: TextStyle(color: Colors.grey.shade600, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 12),
                   Text(
                     '$completionRate%',
@@ -78,7 +83,7 @@ class WeeklyReviewScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Completion rate ($lastWeekCompleted / $lastWeekTotal tasks)',
+                    L.of(context).weeklyCompletionRate(lastWeekCompleted, lastWeekTotal),
                     style: TextStyle(color: Colors.grey.shade600),
                   ),
                 ],
@@ -87,7 +92,7 @@ class WeeklyReviewScreen extends ConsumerWidget {
           ),
           
           const SizedBox(height: 32),
-          Text('Coming up next week', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          Text(L.of(context).weeklyComingUp, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
           
           // Next week chart
@@ -114,7 +119,7 @@ class WeeklyReviewScreen extends ConsumerWidget {
                             return Padding(
                               padding: const EdgeInsets.only(top: 6),
                               child: Text(
-                                DateFormat.E().format(nextWeek[i].day).substring(0, 1),
+                                _weekdayFmt.format(nextWeek[i].day).substring(0, 1),
                                 style: const TextStyle(fontSize: 11, color: Colors.grey),
                               ),
                             );

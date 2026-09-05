@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../widgets/category_chip.dart';
 import '../../providers/app_providers.dart';
@@ -11,6 +12,10 @@ import '../calendar/daily_journal_view.dart';
 import '../tasks/task_controller.dart';
 import '../task_detail/task_detail_sheet.dart';
 import 'dart:ui';
+
+/// Constructed once — this is called inside an itemBuilder, so building a
+/// DateFormat per cell per frame showed up while scrolling.
+final _weekdayFmt = DateFormat.E();
 
 class StatsScreen extends ConsumerWidget {
   const StatsScreen({super.key});
@@ -48,11 +53,11 @@ class StatsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Your progress'),
+        title: Text(L.of(context).statsTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.auto_awesome_rounded),
-            tooltip: 'Weekly Review',
+            tooltip: L.of(context).statsWeeklyReview,
             onPressed: () => context.push('/review_weekly'),
           ),
         ],
@@ -65,24 +70,24 @@ class StatsScreen extends ConsumerWidget {
               _StatCard(
                 emoji: '🔥',
                 value: '${profile?.currentStreak ?? 0}',
-                label: 'Day streak',
+                label: L.of(context).statsDayStreak,
               ),
               const SizedBox(width: 12),
               _StatCard(
                 emoji: '🏆',
                 value: '${profile?.longestStreak ?? 0}',
-                label: 'Best streak',
+                label: L.of(context).statsBestStreak,
               ),
               const SizedBox(width: 12),
               _StatCard(
                 emoji: '✅',
                 value: '${completed.length}',
-                label: 'Completed',
+                label: L.of(context).statsCompleted,
               ),
             ],
           ),
           const SizedBox(height: 24),
-          Text('This week',
+          Text(L.of(context).statsThisWeek,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   )),
@@ -170,7 +175,7 @@ class StatsScreen extends ConsumerWidget {
                             return Padding(
                               padding: const EdgeInsets.only(top: 6),
                               child: Text(
-                                DateFormat.E().format(week[i].day).substring(0, 1),
+                                _weekdayFmt.format(week[i].day).substring(0, 1),
                                 style: const TextStyle(
                                     fontSize: 11, color: Colors.grey),
                               ),
@@ -196,13 +201,13 @@ class StatsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 24),
-          Text('By category',
+          Text(L.of(context).statsByCategory,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   )),
           const SizedBox(height: 12),
           if (byCategory.isEmpty)
-            Text('No tasks yet.', style: TextStyle(color: Colors.grey.shade600))
+            Text(L.of(context).statsNoTasks, style: TextStyle(color: Colors.grey.shade600))
           else
             ...byCategory.entries.map((e) {
               final color =

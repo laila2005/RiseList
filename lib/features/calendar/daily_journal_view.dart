@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/task.dart';
 import '../../models/task_category.dart';
@@ -43,12 +44,12 @@ class DailyJournalView extends StatelessWidget {
           ),
         ),
         if (completed.isEmpty && missed.isEmpty)
-          const SliverFillRemaining(
+          SliverFillRemaining(
             hasScrollBody: false,
             child: Center(
               child: Text(
-                'No activity recorded on this day.',
-                style: TextStyle(color: Colors.grey),
+                L.of(context).journalNoActivity,
+                style: const TextStyle(color: Colors.grey),
               ),
             ),
           )
@@ -93,7 +94,7 @@ class DailyJournalView extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
                 child: Text(
-                  'Unfinished',
+                  L.of(context).journalUnfinished,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                         color: Colors.grey.shade600,
@@ -138,20 +139,20 @@ class _JournalHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String title = 'Solid Effort';
+    String title = L.of(context).journalSolidEffort;
     String emoji = '💪';
     List<Color> gradient = [Colors.grey.shade400, Colors.grey.shade600];
 
     if (completedCount == 0) {
-      title = 'Rest Day';
+      title = L.of(context).journalRestDay;
       emoji = '💤';
       gradient = [Colors.grey.shade300, Colors.grey.shade400];
     } else if (completedCount >= 5) {
-      title = 'Legendary Day';
+      title = L.of(context).journalLegendaryDay;
       emoji = '🔥';
       gradient = [AppColors.primary, AppColors.accent2];
     } else if (completedCount >= 3) {
-      title = 'Great Progress';
+      title = L.of(context).journalGreatProgress;
       emoji = '🚀';
       gradient = [AppColors.success, const Color(0xFF00CEC9)];
     }

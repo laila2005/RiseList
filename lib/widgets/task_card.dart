@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import '../core/utils/formatting.dart';
+import '../l10n/app_localizations.dart';
 import '../models/task.dart';
 import '../models/task_category.dart';
 import 'category_chip.dart';
@@ -86,17 +87,17 @@ class _TaskCardBodyState extends State<_TaskCardBody> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete task?'),
+        title: Text(L.of(context).taskDelete),
         content: Text('"${widget.task.title}" will be permanently removed.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(L.of(context).actionCancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(L.of(context).actionDelete),
           ),
         ],
       ),
@@ -186,7 +187,7 @@ class _TaskCardBodyState extends State<_TaskCardBody> {
                         curve: Curves.easeOut,
                         child: _revealed && widget.onDelete != null
                             ? IconButton(
-                                tooltip: 'Delete',
+                                tooltip: L.of(context).actionDelete,
                                 onPressed: _confirmDelete,
                                 icon: const Icon(Icons.delete_rounded,
                                     color: Colors.red),

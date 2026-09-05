@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/auth_service.dart';
 
@@ -44,7 +45,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         await auth.signIn(_email.text, _password.text);
       }
     } on FirebaseAuthException catch (e) {
-      setState(() => _error = e.message ?? 'Authentication failed');
+      setState(() => _error = e.message ?? L.of(context).authFailed);
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
@@ -71,17 +72,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final email = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Reset Password'),
+        title: Text(L.of(context).authResetTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Enter your email address to receive a password reset link.'),
+            Text(L.of(context).authResetBody),
             const SizedBox(height: 16),
             TextField(
               controller: emailController,
               keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: 'Email',
+              decoration: InputDecoration(
+                labelText: L.of(context).authEmail,
                 prefixIcon: Icon(Icons.email_outlined),
               ),
             ),
@@ -90,11 +91,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: Text(L.of(context).actionCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(emailController.text.trim()),
-            child: const Text('Send'),
+            child: Text(L.of(context).authResetSend),
           ),
         ],
       ),
@@ -105,7 +106,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         await ref.read(authServiceProvider).sendPasswordReset(email);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Password reset link sent! Check your email.')),
+            SnackBar(content: Text(L.of(context).authResetSent)),
           );
         }
       } catch (e) {
@@ -149,7 +150,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     ),
               ),
               Text(
-                'Speak your day. We organize it.',
+                L.of(context).appTagline,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.grey.shade600),
               ),
@@ -162,12 +163,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       TextFormField(
                         controller: _name,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Name',
+                        decoration: InputDecoration(
+                          labelText: L.of(context).authName,
                           prefixIcon: Icon(Icons.person_outline_rounded),
                         ),
                         validator: (v) =>
-                            (v == null || v.trim().isEmpty) ? 'Enter your name' : null,
+                            (v == null || v.trim().isEmpty) ? L.of(context).authErrorName : null,
                       ),
                       const SizedBox(height: 14),
                     ],
@@ -175,24 +176,24 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
+                      decoration: InputDecoration(
+                        labelText: L.of(context).authEmail,
                         prefixIcon: Icon(Icons.email_outlined),
                       ),
                       validator: (v) => (v == null || !v.contains('@'))
-                          ? 'Enter a valid email'
+                          ? L.of(context).authErrorEmail
                           : null,
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
                       controller: _password,
                       obscureText: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Password',
+                      decoration: InputDecoration(
+                        labelText: L.of(context).authPassword,
                         prefixIcon: Icon(Icons.lock_outline_rounded),
                       ),
                       validator: (v) => (v == null || v.length < 6)
-                          ? 'At least 6 characters'
+                          ? L.of(context).authErrorPassword
                           : null,
                     ),
                     if (!_isRegister) ...[
@@ -200,7 +201,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         alignment: Alignment.centerRight,
                         child: TextButton(
                           onPressed: _loading ? null : _forgotPassword,
-                          child: const Text('Forgot password?'),
+                          child: Text(L.of(context).authForgotPassword),
                         ),
                       ),
                     ] else
@@ -226,7 +227,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         child: CircularProgressIndicator(
                             strokeWidth: 2, color: Colors.white),
                       )
-                    : Text(_isRegister ? 'Create account' : 'Sign in'),
+                    : Text(_isRegister ? L.of(context).authCreateAccount : L.of(context).authSignIn),
               ),
               const SizedBox(height: 12),
               TextButton(
@@ -234,14 +235,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     ? null
                     : () => setState(() => _isRegister = !_isRegister),
                 child: Text(_isRegister
-                    ? 'Already have an account? Sign in'
-                    : "New here? Create an account"),
+                    ? L.of(context).authHaveAccount
+                    : L.of(context).authNoAccount),
               ),
               const Divider(height: 32),
               OutlinedButton.icon(
                 onPressed: _loading ? null : _guest,
                 icon: const Icon(Icons.bolt_rounded),
-                label: const Text('Try as guest'),
+                label: Text(L.of(context).authTryAsGuest),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(

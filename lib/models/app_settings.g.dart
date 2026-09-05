@@ -8,6 +8,7 @@ part of 'app_settings.dart';
 
 _AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => _AppSettings(
   themeMode: json['themeMode'] as String? ?? 'system',
+  languageCode: json['languageCode'] as String? ?? 'system',
   reminderLeadMinutes: (json['reminderLeadMinutes'] as num?)?.toInt() ?? 15,
   morningBriefingTime: json['morningBriefingTime'] as String? ?? '07:30',
   motivationEnabled: json['motivationEnabled'] as bool? ?? true,
@@ -18,17 +19,16 @@ _AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => _AppSettings(
         (k, e) => MapEntry(k, e as String),
       ) ??
       const {},
-  customGeminiKey: json['customGeminiKey'] as String?,
 );
 
 Map<String, dynamic> _$AppSettingsToJson(_AppSettings instance) =>
     <String, dynamic>{
       'themeMode': instance.themeMode,
+      'languageCode': instance.languageCode,
       'reminderLeadMinutes': instance.reminderLeadMinutes,
       'morningBriefingTime': instance.morningBriefingTime,
       'motivationEnabled': instance.motivationEnabled,
       'morningBriefingEnabled': instance.morningBriefingEnabled,
       'remindersEnabled': instance.remindersEnabled,
       'routines': instance.routines,
-      'customGeminiKey': instance.customGeminiKey,
     };

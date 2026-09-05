@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../l10n/app_localizations.dart';
 
 class WidgetSettingsScreen extends ConsumerStatefulWidget {
   const WidgetSettingsScreen({super.key});
@@ -53,7 +54,7 @@ class _WidgetSettingsScreenState extends ConsumerState<WidgetSettingsScreen> {
     
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Widget preferences saved!')),
+        SnackBar(content: Text(L.of(context).widgetSaved)),
       );
     }
   }
@@ -61,7 +62,7 @@ class _WidgetSettingsScreenState extends ConsumerState<WidgetSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Widget Customization')),
+      appBar: AppBar(title: Text(L.of(context).settingsWidgetCustomization)),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
@@ -76,30 +77,30 @@ class _WidgetSettingsScreenState extends ConsumerState<WidgetSettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Task List Preview',
+                  L.of(context).widgetPreview,
                   style: TextStyle(color: _textColor, fontWeight: FontWeight.bold, fontSize: 18),
                 ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     Icon(Icons.check_circle_outline, color: _textColor, size: 20),
-                    const SizedBox(width: 8),
-                    Text('Buy groceries', style: TextStyle(color: _textColor)),
+                    SizedBox(width: 8),
+                    Text(L.of(context).widgetSampleOne, style: TextStyle(color: _textColor)),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
                     Icon(Icons.check_circle_outline, color: _textColor, size: 20),
-                    const SizedBox(width: 8),
-                    Text('Call mom', style: TextStyle(color: _textColor)),
+                    SizedBox(width: 8),
+                    Text(L.of(context).widgetSampleTwo, style: TextStyle(color: _textColor)),
                   ],
                 )
               ],
             ),
           ),
-          const SizedBox(height: 32),
-          const Text('Background Color', style: TextStyle(fontWeight: FontWeight.bold)),
+          SizedBox(height: 32),
+          Text(L.of(context).widgetBackgroundColor, style: TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -124,8 +125,8 @@ class _WidgetSettingsScreenState extends ConsumerState<WidgetSettingsScreen> {
               ),
             )).toList(),
           ),
-          const SizedBox(height: 24),
-          const Text('Text Color', style: TextStyle(fontWeight: FontWeight.bold)),
+          SizedBox(height: 24),
+          Text(L.of(context).widgetTextColor, style: TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -151,7 +152,7 @@ class _WidgetSettingsScreenState extends ConsumerState<WidgetSettingsScreen> {
             )).toList(),
           ),
           const SizedBox(height: 24),
-          Text('Background Opacity: ${(_opacity * 100).toInt()}%', style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(L.of(context).widgetOpacity((_opacity * 100).toInt()), style: TextStyle(fontWeight: FontWeight.bold)),
           Slider(
             value: _opacity,
             min: 0.0,
@@ -159,27 +160,27 @@ class _WidgetSettingsScreenState extends ConsumerState<WidgetSettingsScreen> {
             onChanged: (val) => setState(() => _opacity = val),
           ),
           const SizedBox(height: 12),
-          Text('Corner Radius: ${_cornerRadius.toInt()}', style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(L.of(context).widgetCornerRadius(_cornerRadius.toInt()), style: TextStyle(fontWeight: FontWeight.bold)),
           Slider(
             value: _cornerRadius,
             min: 0.0,
             max: 32.0,
             onChanged: (val) => setState(() => _cornerRadius = val),
           ),
-          const SizedBox(height: 24),
-          const Text('Tasks to show', style: TextStyle(fontWeight: FontWeight.bold)),
+          SizedBox(height: 24),
+          Text(L.of(context).widgetTasksToShow, style: TextStyle(fontWeight: FontWeight.bold)),
           SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'today', label: Text('Today Only')),
-              ButtonSegment(value: 'all', label: Text('All Pending')),
+            segments: [
+              ButtonSegment(value: 'today', label: Text(L.of(context).widgetTodayOnly)),
+              ButtonSegment(value: 'all', label: Text(L.of(context).widgetAllPending)),
             ],
             selected: {_taskScope},
             onSelectionChanged: (set) => setState(() => _taskScope = set.first),
           ),
-          const SizedBox(height: 32),
+          SizedBox(height: 32),
           FilledButton(
             onPressed: _savePreferences,
-            child: const Text('Save & Apply to Widget'),
+            child: Text(L.of(context).widgetSaveApply),
           ),
         ],
       ),

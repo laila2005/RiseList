@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatting.dart';
 import '../../models/enums.dart';
@@ -121,7 +122,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to add to calendar: $e')),
+          SnackBar(content: Text(L.of(context).taskCalendarFailed)),
         );
       }
     }
@@ -143,7 +144,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEdit ? 'Edit task' : 'New task'),
+        title: Text(_isEdit ? L.of(context).taskEditTitle : L.of(context).taskNewTitle),
         actions: [
           if (_isEdit)
             IconButton(
@@ -158,8 +159,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         children: [
           TextField(
             controller: _title,
-            decoration: const InputDecoration(
-              labelText: 'Task title',
+            decoration: InputDecoration(
+              labelText: L.of(context).taskTitleField,
               prefixIcon: Icon(Icons.task_alt_rounded),
             ),
           ),
@@ -167,16 +168,16 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           TextField(
             controller: _notes,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Notes (optional)',
+            decoration: InputDecoration(
+              labelText: L.of(context).taskNotesField,
               prefixIcon: Icon(Icons.notes_rounded),
             ),
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(
             initialValue: _category,
-            decoration: const InputDecoration(
-              labelText: 'Category',
+            decoration: InputDecoration(
+              labelText: L.of(context).taskCategory,
               prefixIcon: Icon(Icons.label_rounded),
             ),
             items: categoryNames
@@ -184,14 +185,14 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                 .toList(),
             onChanged: (v) => setState(() => _category = v ?? _category),
           ),
-          const SizedBox(height: 16),
-          const Text('Priority', style: TextStyle(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
+          SizedBox(height: 16),
+          Text(L.of(context).taskPriority, style: TextStyle(fontWeight: FontWeight.w600)),
+          SizedBox(height: 8),
           SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: 1, label: Text('High')),
-              ButtonSegment(value: 2, label: Text('Medium')),
-              ButtonSegment(value: 3, label: Text('Low')),
+            segments: [
+              ButtonSegment(value: 1, label: Text(L.of(context).priorityHigh)),
+              ButtonSegment(value: 2, label: Text(L.of(context).priorityMedium)),
+              ButtonSegment(value: 3, label: Text(L.of(context).priorityLow)),
             ],
             selected: {_priority},
             onSelectionChanged: (s) => setState(() => _priority = s.first),
@@ -201,9 +202,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  icon: const Icon(Icons.schedule_rounded),
+                  icon: Icon(Icons.schedule_rounded),
                   label: Text(_scheduled == null
-                      ? 'Set time'
+                      ? L.of(context).reviewSetTime
                       : '${Fmt.dayLabel(_scheduled!)}, ${Fmt.time(_scheduled!)}'),
                   onPressed: _pickDateTime,
                 ),
@@ -218,22 +219,22 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           if (_scheduled != null) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              icon: const Icon(Icons.calendar_month_rounded),
-              label: const Text('Add to Calendar'),
+              icon: Icon(Icons.calendar_month_rounded),
+              label: Text(L.of(context).taskAddToCalendar),
               onPressed: _addToCalendar,
             ),
           ],
           const SizedBox(height: 16),
           DropdownButtonFormField<RecurrenceFrequency>(
             initialValue: _recurFreq,
-            decoration: const InputDecoration(
-              labelText: 'Repeat',
+            decoration: InputDecoration(
+              labelText: L.of(context).taskRepeat,
               prefixIcon: Icon(Icons.repeat_rounded),
             ),
-            items: const [
-              DropdownMenuItem(value: RecurrenceFrequency.none, child: Text('None')),
-              DropdownMenuItem(value: RecurrenceFrequency.daily, child: Text('Daily')),
-              DropdownMenuItem(value: RecurrenceFrequency.weekly, child: Text('Weekly')),
+            items: [
+              DropdownMenuItem(value: RecurrenceFrequency.none, child: Text(L.of(context).repeatNone)),
+              DropdownMenuItem(value: RecurrenceFrequency.daily, child: Text(L.of(context).repeatDaily)),
+              DropdownMenuItem(value: RecurrenceFrequency.weekly, child: Text(L.of(context).repeatWeekly)),
             ],
             onChanged: (v) => setState(() => _recurFreq = v ?? RecurrenceFrequency.none),
           ),
@@ -266,10 +267,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    icon: const Icon(Icons.event_busy_rounded),
+                    icon: Icon(Icons.event_busy_rounded),
                     label: Text(_recurEnd == null
-                        ? 'Repeats forever'
-                        : 'Ends ${_recurEnd!.day}/${_recurEnd!.month}/${_recurEnd!.year}'),
+                        ? L.of(context).taskRepeatsForever
+                        : L.of(context).taskEndsOn('${_recurEnd!.day}/${_recurEnd!.month}/${_recurEnd!.year}')),
                     onPressed: () async {
                       final now = DateTime.now();
                       final picked = await showDatePicker(
@@ -284,8 +285,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                 ),
                 if (_recurEnd != null)
                   IconButton(
-                    icon: const Icon(Icons.clear_rounded),
-                    tooltip: 'Remove end date',
+                    icon: Icon(Icons.clear_rounded),
+                    tooltip: L.of(context).taskRemoveEndDate,
                     onPressed: () => setState(() => _recurEnd = null),
                   ),
               ],
@@ -295,13 +296,13 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           TextField(
             controller: _minutes,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Estimated minutes (optional)',
+            decoration: InputDecoration(
+              labelText: L.of(context).taskEstimatedMinutes,
               prefixIcon: Icon(Icons.timelapse_rounded),
             ),
           ),
-          const SizedBox(height: 16),
-          const Text('Sub-tasks', style: TextStyle(fontWeight: FontWeight.w600)),
+          SizedBox(height: 16),
+          Text(L.of(context).taskSubtasksField, style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           if (_subtasks.isNotEmpty)
             ..._subtasks.asMap().entries.map((e) {
@@ -341,14 +342,14 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             }),
           TextButton.icon(
             onPressed: () => setState(() => _subtasks.add(const Subtask(title: ''))),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Add sub-task'),
+            icon: Icon(Icons.add_rounded),
+            label: Text(L.of(context).taskAddSubtask),
             style: TextButton.styleFrom(alignment: Alignment.centerLeft),
           ),
-          const SizedBox(height: 28),
+          SizedBox(height: 28),
           FilledButton(
             onPressed: _save,
-            child: Text(_isEdit ? 'Save changes' : 'Add task'),
+            child: Text(_isEdit ? L.of(context).taskSaveChanges : L.of(context).taskAdd),
           ),
         ],
       ),
