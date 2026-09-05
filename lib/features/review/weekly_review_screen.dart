@@ -1,15 +1,13 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/formatting.dart';
 import '../../providers/app_providers.dart';
 
 /// Constructed once — this is called inside an itemBuilder, so building a
-/// DateFormat per cell per frame showed up while scrolling.
-final _weekdayFmt = DateFormat.E();
 
 class WeeklyReviewScreen extends ConsumerWidget {
   const WeeklyReviewScreen({super.key});
@@ -119,7 +117,7 @@ class WeeklyReviewScreen extends ConsumerWidget {
                             return Padding(
                               padding: const EdgeInsets.only(top: 6),
                               child: Text(
-                                _weekdayFmt.format(nextWeek[i].day).substring(0, 1),
+                                Fmt.weekdayNarrow(nextWeek[i].day),
                                 style: const TextStyle(fontSize: 11, color: Colors.grey),
                               ),
                             );

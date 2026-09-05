@@ -419,7 +419,7 @@ class SettingsScreen extends ConsumerWidget {
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'e.g. Fitness'),
+          decoration: InputDecoration(hintText: l.settingsCategoryHint),
         ),
         actions: [
           TextButton(
@@ -620,7 +620,7 @@ class _ProfileHeader extends StatelessWidget {
                         const Icon(Icons.local_fire_department_rounded,
                             color: Colors.white, size: 16),
                         const SizedBox(width: 4),
-                        Text('$streak-day streak',
+                        Text(L.of(context).settingsStreakPill(streak),
                             style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w600,

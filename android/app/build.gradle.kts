@@ -22,7 +22,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.lmtech.voca"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -42,7 +42,11 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // Firebase Auth 6.x requires minSdk 23.
         minSdk = maxOf(23, flutter.minSdkVersion)
-        targetSdk = flutter.targetSdkVersion
+        // Pinned rather than inherited. Play requires a target API no more
+        // than one year behind the latest; inheriting means a Flutter upgrade
+        // silently moves it, and a Flutter downgrade silently breaks
+        // compliance. 36 = Android 16.
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

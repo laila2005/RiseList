@@ -347,7 +347,7 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
-                    '🌐  English · العربية · مزيج',
+                    L.of(context).voiceLanguagePill,
                     style: TextStyle(
                       color: AppColors.primary,
                       fontWeight: FontWeight.w600,
@@ -373,7 +373,7 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
                       children: [
                         const Icon(Icons.cloud_off_rounded, size: 18),
                         const SizedBox(width: 8),
-                        Text('$_queued saved offline — tap to plan',
+                        Text(L.of(context).voiceQueuedOffline(_queued),
                             style:
                                 const TextStyle(fontWeight: FontWeight.w600)),
                       ],

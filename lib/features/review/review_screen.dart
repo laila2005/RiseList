@@ -41,8 +41,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
   Future<void> _speakSummary() async {
     if (_drafts.isEmpty) return;
-    final text = "Got it! I've organized ${_drafts.length} tasks for you.";
-    await _tts.setLanguage("en-US");
+    final text = L.of(context).reviewSpoken(_drafts.length);
+    // The summary is spoken in whatever language the UI is in; an Arabic
+    // sentence read by an en-US voice is unintelligible.
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    await _tts.setLanguage(isArabic ? 'ar' : 'en-US');
     await _tts.setSpeechRate(0.5);
     await _tts.speak(text);
   }
@@ -83,7 +86,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     context.go('/');
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('${tasks.length} tasks added to your day 🎯'),
+        content: Text(L.of(context).reviewAdded(tasks.length)),
         backgroundColor: AppColors.success,
       ),
     );
@@ -277,7 +280,7 @@ class _PriorityPicker extends StatelessWidget {
       ],
       child: _pill(
         Icons.flag_rounded,
-        priority.priorityLabel,
+        priority.priorityLabel(L.of(context)),
         Fmt.priorityColor(priority),
       ),
     );

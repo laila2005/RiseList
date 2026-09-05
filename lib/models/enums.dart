@@ -1,3 +1,5 @@
+import '../l10n/app_localizations.dart';
+
 /// Lifecycle state of a task.
 enum TaskStatus { pending, inProgress, done }
 
@@ -10,9 +12,12 @@ extension TaskPriorityX on int {
   bool get isMedium => this == 2;
   bool get isLow => this >= 3;
 
-  String get priorityLabel => switch (this) {
-        <= 1 => 'High',
-        2 => 'Medium',
-        _ => 'Low',
+  /// Takes the localizations rather than returning English, and switches on
+  /// the value rather than indexing a list — a task saved with a priority
+  /// outside 1..3 should read as low, not throw a RangeError.
+  String priorityLabel(L l) => switch (this) {
+        <= 1 => l.priorityHigh,
+        2 => l.priorityMedium,
+        _ => l.priorityLow,
       };
 }

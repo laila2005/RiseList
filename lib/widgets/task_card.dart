@@ -88,7 +88,7 @@ class _TaskCardBodyState extends State<_TaskCardBody> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(L.of(context).taskDelete),
-        content: Text('"${widget.task.title}" will be permanently removed.'),
+        content: Text(L.of(context).taskDeleteConfirm(widget.task.title)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -172,10 +172,12 @@ class _TaskCardBodyState extends State<_TaskCardBody> {
                                       Fmt.time(widget.task.scheduledStart)),
                                 if (widget.task.estimatedMinutes != null)
                                   _meta(Icons.timelapse_rounded,
-                                      Fmt.duration(widget.task.estimatedMinutes)),
+                                      Fmt.duration(widget.task.estimatedMinutes, L.of(context))),
                                 if (widget.task.subtasks.isNotEmpty)
                                   _meta(Icons.subdirectory_arrow_right_rounded,
-                                      '${widget.task.subtasks.where((s) => s.isDone).length}/${widget.task.subtasks.length} sub-tasks'),
+                                      L.of(context).taskSubtaskProgress(
+                                          widget.task.subtasks.where((s) => s.isDone).length,
+                                          widget.task.subtasks.length)),
                               ],
                             ),
                           ],

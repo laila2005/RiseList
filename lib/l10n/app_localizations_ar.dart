@@ -30,9 +30,6 @@ class LAr extends L {
   String get actionTryAgain => 'حاول مرة أخرى';
 
   @override
-  String get actionClose => 'إغلاق';
-
-  @override
   String get navHome => 'الرئيسية';
 
   @override
@@ -851,4 +848,22 @@ class LAr extends L {
 
   @override
   String get dayYesterday => 'أمس';
+
+  @override
+  String durationMinutes(int count) {
+    return '$count د';
+  }
+
+  @override
+  String durationHours(int count) {
+    return '$count س';
+  }
+
+  @override
+  String durationHoursMinutes(int hours, int minutes) {
+    return '$hours س $minutes د';
+  }
+
+  @override
+  String get dateTimeSeparator => '، ';
 }

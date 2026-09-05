@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/ai_service.dart';
 import '../../models/subtask.dart';
+import '../../models/enums.dart';
 import '../../models/task.dart';
 import '../../providers/app_providers.dart';
 import '../../widgets/category_chip.dart';
@@ -36,8 +37,6 @@ class _TaskDetailSheet extends ConsumerStatefulWidget {
 }
 
 class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
-  static List<String> _priorityLabels(L l) =>
-      ['', l.priorityHigh, l.priorityMedium, l.priorityLow];
   bool _isBreakingDown = false;
 
   @override
@@ -71,7 +70,7 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
                   CategoryChip(name: task.category, color: color),
                   const SizedBox(width: 8),
                   _PriorityPill(
-                    label: _priorityLabels(L.of(context))[task.priority],
+                    label: task.priority.priorityLabel(L.of(context)),
                     color: Fmt.priorityColor(task.priority),
                   ),
                   const Spacer(),
@@ -107,12 +106,11 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
                   if (task.scheduledStart != null)
                     _meta(
                       Icons.schedule_rounded,
-                      '${Fmt.dayLabel(task.scheduledStart!, L.of(context))}, '
-                          '${Fmt.time(task.scheduledStart)}',
+                      Fmt.dayAndTime(task.scheduledStart!, L.of(context)),
                     ),
                   if (task.estimatedMinutes != null)
                     _meta(Icons.timelapse_rounded,
-                        Fmt.duration(task.estimatedMinutes)),
+                        Fmt.duration(task.estimatedMinutes, L.of(context))),
                   if (task.scheduledStart == null &&
                       task.estimatedMinutes == null)
                     _meta(Icons.event_busy_rounded, L.of(context).taskNoTimeSet),
@@ -303,7 +301,7 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(L.of(context).taskDelete),
-        content: Text('"${task.title}" will be permanently removed.'),
+        content: Text(L.of(context).taskDeleteConfirm(task.title)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),

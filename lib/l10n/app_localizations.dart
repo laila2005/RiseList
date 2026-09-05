@@ -139,12 +139,6 @@ abstract class L {
   /// **'Try again'**
   String get actionTryAgain;
 
-  /// No description provided for @actionClose.
-  ///
-  /// In en, this message translates to:
-  /// **'Close'**
-  String get actionClose;
-
   /// No description provided for @navHome.
   ///
   /// In en, this message translates to:
@@ -1494,6 +1488,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Yesterday'**
   String get dayYesterday;
+
+  /// No description provided for @durationMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}m'**
+  String durationMinutes(int count);
+
+  /// No description provided for @durationHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h'**
+  String durationHours(int count);
+
+  /// No description provided for @durationHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h {minutes}m'**
+  String durationHoursMinutes(int hours, int minutes);
+
+  /// Between a day label and a time; Arabic uses U+060C.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get dateTimeSeparator;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

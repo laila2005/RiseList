@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/formatting.dart';
 import '../../models/task.dart';
 import '../../providers/app_providers.dart';
 import '../../widgets/empty_state.dart';
@@ -15,8 +15,6 @@ import '../../services/ai_service.dart';
 import 'daily_journal_view.dart';
 
 /// Constructed once — this is called inside an itemBuilder, so building a
-/// DateFormat per cell per frame showed up while scrolling.
-final _weekdayFmt = DateFormat.E();
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
@@ -183,7 +181,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          _weekdayFmt.format(day).substring(0, 3),
+                          Fmt.weekdayShort(day),
                           style: TextStyle(
                             fontSize: 11,
                             color: selected ? Colors.white70 : Colors.grey,

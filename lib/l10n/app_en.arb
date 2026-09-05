@@ -9,7 +9,6 @@
   "actionEdit": "Edit",
   "actionGotIt": "Got it",
   "actionTryAgain": "Try again",
-  "actionClose": "Close",
 
   "navHome": "Home",
   "navCalendar": "Calendar",
@@ -279,5 +278,13 @@
   "complete8": "Productivity unlocked. 🚀",
   "dayToday": "Today",
   "dayTomorrow": "Tomorrow",
-  "dayYesterday": "Yesterday"
+  "dayYesterday": "Yesterday",
+  "durationMinutes": "{count}m",
+  "@durationMinutes": { "placeholders": { "count": { "type": "int" } } },
+  "durationHours": "{count}h",
+  "@durationHours": { "placeholders": { "count": { "type": "int" } } },
+  "durationHoursMinutes": "{hours}h {minutes}m",
+  "@durationHoursMinutes": { "placeholders": { "hours": { "type": "int" }, "minutes": { "type": "int" } } },
+  "dateTimeSeparator": ", ",
+  "@dateTimeSeparator": { "description": "Between a day label and a time; Arabic uses U+060C." }
 }

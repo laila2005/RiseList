@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:intl/intl.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/formatting.dart';
 import '../../models/task.dart';
 import '../../models/task_category.dart';
 import '../../widgets/task_card.dart';
@@ -59,7 +59,7 @@ class DailyJournalView extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
                 child: Text(
-                  '🏆 Wins',
+                  L.of(context).journalWins,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: AppColors.primary,
@@ -139,20 +139,21 @@ class _JournalHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String title = L.of(context).journalSolidEffort;
+    final l = L.of(context);
+    String title = l.journalSolidEffort;
     String emoji = '💪';
     List<Color> gradient = [Colors.grey.shade400, Colors.grey.shade600];
 
     if (completedCount == 0) {
-      title = L.of(context).journalRestDay;
+      title = l.journalRestDay;
       emoji = '💤';
       gradient = [Colors.grey.shade300, Colors.grey.shade400];
     } else if (completedCount >= 5) {
-      title = L.of(context).journalLegendaryDay;
+      title = l.journalLegendaryDay;
       emoji = '🔥';
       gradient = [AppColors.primary, AppColors.accent2];
     } else if (completedCount >= 3) {
-      title = L.of(context).journalGreatProgress;
+      title = l.journalGreatProgress;
       emoji = '🚀';
       gradient = [AppColors.success, const Color(0xFF00CEC9)];
     }
@@ -193,7 +194,7 @@ class _JournalHeader extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${DateFormat.yMMMMd().format(date)} • $completedCount tasks won',
+            '${Fmt.fullDate(date)} • ${l.journalTasksWon(completedCount)}',
             style: TextStyle(
               fontSize: 14,
               color: Colors.white.withValues(alpha: 0.9),

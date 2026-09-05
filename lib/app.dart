@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/routing/app_router.dart';
+import 'core/utils/formatting.dart';
 import 'core/theme/app_theme.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/app_providers.dart';
@@ -46,6 +47,13 @@ class VocaApp extends ConsumerWidget {
       localizationsDelegates: L.localizationsDelegates,
       supportedLocales: L.supportedLocales,
       routerConfig: router,
+      // Rebind the shared date formatters to whatever locale actually
+      // resolved — which is the device's when the user has not chosen one.
+      // `builder` wraps the Navigator, so this runs before any screen builds.
+      builder: (context, child) {
+        Fmt.useLocale(Localizations.localeOf(context).languageCode);
+        return child!;
+      },
     );
   }
 }

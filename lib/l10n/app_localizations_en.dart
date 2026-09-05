@@ -30,9 +30,6 @@ class LEn extends L {
   String get actionTryAgain => 'Try again';
 
   @override
-  String get actionClose => 'Close';
-
-  @override
   String get navHome => 'Home';
 
   @override
@@ -820,4 +817,22 @@ class LEn extends L {
 
   @override
   String get dayYesterday => 'Yesterday';
+
+  @override
+  String durationMinutes(int count) {
+    return '${count}m';
+  }
+
+  @override
+  String durationHours(int count) {
+    return '${count}h';
+  }
+
+  @override
+  String durationHoursMinutes(int hours, int minutes) {
+    return '${hours}h ${minutes}m';
+  }
+
+  @override
+  String get dateTimeSeparator => ', ';
 }

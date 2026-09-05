@@ -9,7 +9,6 @@
   "actionEdit": "تعديل",
   "actionGotIt": "تمام",
   "actionTryAgain": "حاول مرة أخرى",
-  "actionClose": "إغلاق",
 
   "navHome": "الرئيسية",
   "navCalendar": "التقويم",
@@ -279,5 +278,13 @@
   "complete8": "تم فتح الإنتاجية. 🚀",
   "dayToday": "اليوم",
   "dayTomorrow": "غدًا",
-  "dayYesterday": "أمس"
+  "dayYesterday": "أمس",
+  "durationMinutes": "{count} د",
+  "@durationMinutes": { "placeholders": { "count": { "type": "int" } } },
+  "durationHours": "{count} س",
+  "@durationHours": { "placeholders": { "count": { "type": "int" } } },
+  "durationHoursMinutes": "{hours} س {minutes} د",
+  "@durationHoursMinutes": { "placeholders": { "hours": { "type": "int" }, "minutes": { "type": "int" } } },
+  "dateTimeSeparator": "، ",
+  "@dateTimeSeparator": { "description": "Between a day label and a time; Arabic uses U+060C." }
 }
