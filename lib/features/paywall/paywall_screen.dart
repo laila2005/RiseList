@@ -2,15 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import 'paywall.dart';
 
-/// Shown when a free user (no Pro, no own key) hits the daily AI cap.
+/// Shown when a free user has spent today's AI planning allowance.
 class PaywallScreen extends ConsumerWidget {
   const PaywallScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final freeMinutes = (kFreeDailyAiSeconds / 60).round();
+    final proMinutes = (kProDailyAiSeconds / 60).round();
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -27,73 +31,57 @@ class PaywallScreen extends ConsumerWidget {
               gradient: AppColors.brandGradient,
               borderRadius: BorderRadius.circular(24),
             ),
-            child: const Column(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 36),
-                SizedBox(height: 12),
+                const Icon(Icons.auto_awesome_rounded,
+                    color: Colors.white, size: 36),
+                const SizedBox(height: 12),
                 Text(
-                  'You\'ve used today\'s free plans',
+                  L.of(context).paywallTitle,
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                SizedBox(height: 6),
+                const SizedBox(height: 6),
                 Text(
-                  'Free includes $kFreeDailyAiLimit voice plans a day. '
-                  'Here are two ways to keep going 👇',
-                  style: TextStyle(color: Colors.white),
+                  L.of(context).paywallBody(freeMinutes),
+                  style: const TextStyle(color: Colors.white),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 20),
           _OptionCard(
-            icon: Icons.vpn_key_rounded,
-            title: 'Use your own free key',
-            subtitle:
-                'Free forever, unlimited. Paste a free Google Gemini key in '
-                'Settings → AI. Takes about a minute.',
-            buttonLabel: 'How to add my key',
-            onPressed: () {
-              context.pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Open Settings → AI to paste your free key.'),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 14),
-          _OptionCard(
             icon: Icons.workspace_premium_rounded,
-            title: 'RiseList Pro',
+            title: L.of(context).paywallProTitle,
             subtitle:
-                'Unlimited hosted AI (no setup) plus premium features. '
-                'Cancel anytime.',
-            buttonLabel: 'Go Pro',
+                L.of(context).paywallProBody(proMinutes),
+            buttonLabel: L.of(context).paywallGoPro,
             highlighted: true,
             onPressed: () {
-              // TODO: wire to RevenueCat / Google Play Billing.
+              // TODO: wire to Google Play Billing before advertising a price.
               showDialog<void>(
                 context: context,
                 builder: (ctx) => AlertDialog(
-                  title: const Text('Pro is launching soon'),
-                  content: const Text(
-                    'Subscriptions aren\'t live yet. For now, add your own '
-                    'free key for unlimited use — it\'s completely free.',
-                  ),
+                  title: Text(L.of(context).paywallSoonTitle),
+                  content: Text(L.of(context).paywallSoonBody),
                   actions: [
                     FilledButton(
                       onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Got it'),
+                      child: Text(L.of(context).actionGotIt),
                     ),
                   ],
                 ),
               );
             },
+          ),
+          const SizedBox(height: 20),
+          Text(
+            L.of(context).paywallWhyLimit,
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
           ),
         ],
       ),

@@ -4,12 +4,14 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../core/utils/formatting.dart';
+import '../../l10n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/ai_service.dart';
 import '../../models/subtask.dart';
 import '../../models/task.dart';
 import '../../providers/app_providers.dart';
 import '../../widgets/category_chip.dart';
+import '../paywall/ai_gate.dart';
 import '../tasks/task_controller.dart';
 
 /// Shows a read-only detail sheet for a task. "Edit" opens the full editor.
@@ -34,7 +36,8 @@ class _TaskDetailSheet extends ConsumerStatefulWidget {
 }
 
 class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
-  static const _priorityLabels = ['', 'High', 'Medium', 'Low'];
+  static List<String> _priorityLabels(L l) =>
+      ['', l.priorityHigh, l.priorityMedium, l.priorityLow];
   bool _isBreakingDown = false;
 
   @override
@@ -68,7 +71,7 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
                   CategoryChip(name: task.category, color: color),
                   const SizedBox(width: 8),
                   _PriorityPill(
-                    label: _priorityLabels[task.priority],
+                    label: _priorityLabels(L.of(context))[task.priority],
                     color: Fmt.priorityColor(task.priority),
                   ),
                   const Spacer(),
@@ -79,7 +82,7 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
                         Icon(Icons.check_circle_rounded,
                             size: 18, color: Colors.green.shade600),
                         const SizedBox(width: 4),
-                        Text('Done',
+                        Text(L.of(context).taskDone,
                             style: TextStyle(
                                 color: Colors.green.shade600,
                                 fontWeight: FontWeight.w600)),
@@ -112,11 +115,11 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
                         Fmt.duration(task.estimatedMinutes)),
                   if (task.scheduledStart == null &&
                       task.estimatedMinutes == null)
-                    _meta(Icons.event_busy_rounded, 'No time set'),
+                    _meta(Icons.event_busy_rounded, L.of(context).taskNoTimeSet),
                 ],
               ),
               const SizedBox(height: 18),
-              Text('Notes',
+              Text(L.of(context).taskNotes,
                   style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: Colors.grey.shade700)),
@@ -132,7 +135,7 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
-                  hasNotes ? task.notes.trim() : 'No notes yet.',
+                  hasNotes ? task.notes.trim() : L.of(context).taskNoNotes,
                   style: TextStyle(
                     height: 1.4,
                     fontStyle: hasNotes ? FontStyle.normal : FontStyle.italic,
@@ -142,7 +145,7 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
               ),
               const SizedBox(height: 22),
               if (task.subtasks.isNotEmpty) ...[
-                Text('Subtasks',
+                Text(L.of(context).taskSubtasks,
                     style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: Colors.grey.shade700)),
@@ -184,20 +187,37 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
                             borderRadius: BorderRadius.circular(24),
                             onTap: _isBreakingDown ? null : () async {
                               final messenger = ScaffoldMessenger.of(context);
+                              // Captured before the await — reading it from
+                              // context afterwards crosses an async gap.
+                              final failedMsg =
+                                  L.of(context).taskBreakdownFailed;
                               setState(() => _isBreakingDown = true);
-                              try {
-                                final subtaskTitles = await ref.read(aiServiceProvider).breakDownTask(task.title);
-                                if (subtaskTitles.isNotEmpty) {
-                                  final newSubtasks = subtaskTitles.map((t) => Subtask(title: t)).toList();
-                                  await ref.read(taskControllerProvider).update(task.copyWith(subtasks: newSubtasks));
-                                } else {
-                                  messenger.showSnackBar(const SnackBar(content: Text('Could not generate subtasks. Try again!')));
-                                }
-                              } catch (e) {
-                                messenger.showSnackBar(const SnackBar(content: Text('Couldn\'t reach the AI. Check your connection and try again.')));
-                              } finally {
-                                if (mounted) setState(() => _isBreakingDown = false);
+
+                              final subtaskTitles = await runGatedAi(
+                                context,
+                                ref,
+                                () => ref
+                                    .read(aiServiceProvider)
+                                    .breakDownTask(task.title),
+                              );
+
+                              if (!mounted) return;
+                              setState(() => _isBreakingDown = false);
+                              // null means refused or failed — runGatedAi has
+                              // already told the user why.
+                              if (subtaskTitles == null) return;
+
+                              if (subtaskTitles.isEmpty) {
+                                messenger.showSnackBar(
+                                    SnackBar(content: Text(failedMsg)));
+                                return;
                               }
+                              final newSubtasks = subtaskTitles
+                                  .map((t) => Subtask(title: t))
+                                  .toList();
+                              await ref
+                                  .read(taskControllerProvider)
+                                  .update(task.copyWith(subtasks: newSubtasks));
                             },
                             child: Padding(
                               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -209,7 +229,7 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
                                       : const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 20),
                                   const SizedBox(width: 8),
                                   Text(
-                                    _isBreakingDown ? 'Thinking...' : 'Break it down', 
+                                    _isBreakingDown ? L.of(context).taskThinking : L.of(context).taskBreakItDown, 
                                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                                   ),
                                 ],
@@ -224,7 +244,7 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
                       icon: const Icon(Icons.self_improvement_rounded),
-                      label: const Text('Focus'),
+                      label: Text(L.of(context).taskFocus),
                       onPressed: () {
                         Navigator.pop(context);
                         context.push('/zen/${task.id}');
@@ -241,7 +261,7 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
                       icon: Icon(done
                           ? Icons.undo_rounded
                           : Icons.check_rounded),
-                      label: Text(done ? 'Not done' : 'Mark done'),
+                      label: Text(done ? L.of(context).taskNotDone : L.of(context).taskMarkDone),
                       onPressed: () =>
                           ref.read(taskControllerProvider).toggle(task),
                     ),
@@ -250,7 +270,7 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
                   Expanded(
                     child: FilledButton.icon(
                       icon: const Icon(Icons.edit_rounded),
-                      label: const Text('Edit'),
+                      label: Text(L.of(context).actionEdit),
                       onPressed: () {
                         Navigator.pop(context);
                         context.push('/task/${widget.taskId}');
@@ -265,7 +285,7 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
                 child: TextButton.icon(
                   icon: const Icon(Icons.delete_outline_rounded,
                       color: Colors.red),
-                  label: const Text('Delete task',
+                  label: Text(L.of(context).taskDelete,
                       style: TextStyle(color: Colors.red)),
                   onPressed: () => _confirmDelete(context, ref, task),
                 ),
@@ -282,17 +302,17 @@ class _TaskDetailSheetState extends ConsumerState<_TaskDetailSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete task?'),
+        title: Text(L.of(context).taskDelete),
         content: Text('"${task.title}" will be permanently removed.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(L.of(context).actionCancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(L.of(context).actionDelete),
           ),
         ],
       ),

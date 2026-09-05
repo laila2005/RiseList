@@ -2,15 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/task.dart';
 import '../../providers/app_providers.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/task_card.dart';
+import '../paywall/ai_gate.dart';
 import '../task_detail/task_detail_sheet.dart';
 import '../tasks/task_controller.dart';
 import '../../services/ai_service.dart';
 import 'daily_journal_view.dart';
+
+/// Constructed once — this is called inside an itemBuilder, so building a
+/// DateFormat per cell per frame showed up while scrolling.
+final _weekdayFmt = DateFormat.E();
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
@@ -55,44 +61,51 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     if (pending.isEmpty) return;
 
     setState(() => _isRescheduling = true);
-    try {
-      final jsonTasks = pending.map((t) => {
-        'id': t.id,
-        'title': t.title,
-        'category': t.category,
-        'priority': t.priority,
-        'order': t.order,
-        if (t.scheduledStart != null) 'scheduledStart': t.scheduledStart!.toIso8601String(),
-        if (t.estimatedMinutes != null) 'estimatedMinutes': t.estimatedMinutes,
-      }).toList();
 
-      final drafts = await ref.read(aiServiceProvider).rescheduleTasks(jsonTasks);
-      
-      final updatedTasks = drafts.map((d) {
-        return Task(
-          id: d.id ?? '', // the endpoint must preserve the original ID in the output
-          title: d.title,
-          scheduledStart: d.scheduledStartDate,
-          order: d.order,
-          createdAt: DateTime.now(),
-        );
-      }).toList();
+    final jsonTasks = pending
+        .map((t) => {
+              'id': t.id,
+              'title': t.title,
+              'category': t.category,
+              'priority': t.priority,
+              'order': t.order,
+              if (t.scheduledStart != null)
+                'scheduledStart': t.scheduledStart!.toIso8601String(),
+              if (t.estimatedMinutes != null)
+                'estimatedMinutes': t.estimatedMinutes,
+            })
+        .toList();
 
-      await ref.read(taskControllerProvider).reschedulePending(pending, updatedTasks);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Tasks rescheduled successfully!')),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to reschedule: $e')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isRescheduling = false);
+    final drafts = await runGatedAi(
+      context,
+      ref,
+      () => ref.read(aiServiceProvider).rescheduleTasks(jsonTasks),
+    );
+
+    if (!mounted) return;
+    if (drafts == null) {
+      setState(() => _isRescheduling = false);
+      return; // refused or failed — already surfaced
     }
+
+    final updatedTasks = drafts
+        .map((d) => Task(
+              // The model must echo the original id; unmatched ids are dropped
+              // by reschedulePending rather than corrupting anything.
+              id: d.id ?? '',
+              title: d.title,
+              scheduledStart: d.scheduledStartDate,
+              order: d.order,
+              createdAt: DateTime.now(),
+            ))
+        .toList();
+
+    await ref.read(taskControllerProvider).reschedulePending(pending, updatedTasks);
+    if (!mounted) return;
+    setState(() => _isRescheduling = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(L.of(context).calendarRescheduled)),
+    );
   }
 
   @override
@@ -113,9 +126,20 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       ..sort((a, b) => (a.scheduledStart ?? a.createdAt)
           .compareTo(b.scheduledStart ?? b.createdAt));
 
+    // Counted once per build instead of once per visible cell. The itemBuilder
+    // below previously scanned every task for every day chip, so dragging the
+    // strip cost roughly (visible cells x task count) comparisons per frame.
+    final countByDay = <DateTime, int>{};
+    for (final t in tasks) {
+      final d = t.scheduledStart ?? t.dueDate;
+      if (d == null) continue;
+      final key = DateTime(d.year, d.month, d.day);
+      countByDay[key] = (countByDay[key] ?? 0) + 1;
+    }
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Calendar'),
+        title: Text(L.of(context).calendarTitle),
         actions: [
           if (_isRescheduling)
             const Padding(
@@ -125,7 +149,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           else
             IconButton(
               icon: const Icon(Icons.auto_awesome_rounded),
-              tooltip: 'AI Reschedule',
+              tooltip: L.of(context).calendarAiReschedule,
               onPressed: _reschedule,
             ),
         ],
@@ -142,10 +166,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               itemBuilder: (context, i) {
                 final day = days[i];
                 final selected = _sameDay(day, _selected);
-                final count = tasks
-                    .where((t) => _sameDay(
-                        t.scheduledStart ?? t.dueDate ?? DateTime(0), day))
-                    .length;
+                final count =
+                    countByDay[DateTime(day.year, day.month, day.day)] ?? 0;
                 return GestureDetector(
                   onTap: () => setState(() => _selected = day),
                   child: AnimatedContainer(
@@ -161,7 +183,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          DateFormat.E().format(day).substring(0, 3),
+                          _weekdayFmt.format(day).substring(0, 3),
                           style: TextStyle(
                             fontSize: 11,
                             color: selected ? Colors.white70 : Colors.grey,
@@ -206,10 +228,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         ref.read(taskControllerProvider).delete(id),
                   )
                 : dayTasks.isEmpty
-                    ? const EmptyState(
+                    ? EmptyState(
                         icon: Icons.event_available_rounded,
-                        title: 'Nothing scheduled',
-                        message: 'No tasks planned for this day.',
+                        title: L.of(context).calendarNothingScheduled,
+                        message: L.of(context).calendarNothingScheduledBody,
                       )
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),

@@ -1,9 +1,9 @@
 {
   "name": "voca-functions",
-  "description": "Cloud Functions for Voca — Claude-powered task parsing",
+  "description": "Cloud Functions for RiseList — Gemini-powered voice task parsing",
   "type": "module",
   "engines": {
-    "node": "20"
+    "node": "22"
   },
   "main": "lib/index.js",
   "scripts": {
@@ -14,7 +14,6 @@
     "logs": "firebase functions:log"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.69.0",
     "firebase-admin": "^13.6.0",
     "firebase-functions": "^6.5.0"
   },

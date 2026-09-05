@@ -1,0 +1,5 @@
+{
+  "_comment": "Copy to config/prod.json (gitignored) and fill in your val URL. Build with: flutter build appbundle --release --dart-define-from-file=config/prod.json",
+  "AI_ENDPOINT": "https://YOUR-VAL-URL.web.val.run",
+  "BUILD_CHANNEL": "prod"
+}

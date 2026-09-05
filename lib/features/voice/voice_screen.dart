@@ -7,13 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers/app_providers.dart';
 import '../../services/ai_service.dart';
 import '../../services/audio_recorder_service.dart';
-import '../../services/usage_service.dart';
 import '../../services/voice_queue_service.dart';
 import '../../widgets/mic_button.dart';
-import '../paywall/paywall.dart';
+import '../paywall/ai_gate.dart';
 import '../review/review_args.dart';
 
 enum _Phase { idle, recording, processing, error }
@@ -52,11 +52,26 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
   AudioRecorderService get _recorder => ref.read(audioRecorderServiceProvider);
 
   Future<void> _start() async {
+    // Check the allowance up front. Refusing after the user has already spoken
+    // for eight minutes is the worst possible moment to tell them.
+    final gate = ref.read(aiGateProvider);
+    if (!gate.allowed) {
+      if (gate.reason == AiGateReason.quotaExhausted) {
+        context.push('/paywall');
+      } else {
+        setState(() {
+          _phase = _Phase.error;
+          _error = gate.blockedMessage(L.of(context)) ?? L.of(context).errorUnavailable;
+        });
+      }
+      return;
+    }
+
     final granted = await _recorder.hasPermission();
     if (!granted) {
       setState(() {
         _phase = _Phase.error;
-        _error = 'Microphone permission is required to capture your tasks.';
+        _error = L.of(context).voiceErrorMic;
       });
       return;
     }
@@ -75,25 +90,16 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
 
   Future<void> _stopAndParse() async {
     _timer?.cancel();
-    final file = await _recorder.stop();
-    if (file == null || _elapsed.inMilliseconds < 800) {
+    final recording = await _recorder.stop();
+    if (recording == null || _elapsed.inMilliseconds < 800) {
+      if (recording != null) {
+        try {
+          await recording.file.delete();
+        } catch (_) {}
+      }
       setState(() => _phase = _Phase.idle);
       return;
     }
-    // Free-tier gate: unless Pro or bring-your-own-key, cap daily AI plans.
-    final unlimited = ref.read(unlimitedAiProvider);
-    if (!unlimited) {
-      final used = await ref.read(usageServiceProvider).todayCount();
-      if (used >= kFreeDailyAiLimit) {
-        if (!mounted) return;
-        setState(() => _phase = _Phase.idle);
-        context.push('/paywall');
-        return;
-      }
-    }
-
-    final bytes = await file.readAsBytes();
-    final base64Audio = base64Encode(bytes);
     final rawCats = (ref.read(categoriesProvider).value ?? const [])
         .map((c) => c.name)
         .toList();
@@ -104,49 +110,90 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
         .take(20)
         .toList();
 
+    // Show the spinner *before* reading and encoding the clip. Previously this
+    // ran after, so the user tapped "finish" and the recording view simply
+    // froze for the duration of the encode with no feedback.
     setState(() => _phase = _Phase.processing);
+
+    final base64Audio = base64Encode(await recording.file.readAsBytes());
     try {
       final drafts = await ref.read(aiServiceProvider).parseAudio(
             base64Audio: base64Audio,
-            mimeType: 'audio/wav',
+            mimeType: recording.mimeType,
+            durationMs: _elapsed.inMilliseconds,
             categories: cats,
             userName: profile?.name,
             recentTitles: recentTitles,
             planWeek: _planWeek,
           );
-      if (!unlimited) await ref.read(usageServiceProvider).increment();
+      // Usage is metered server-side now — there is nothing to increment here.
+      try {
+        await recording.file.delete();
+      } catch (_) {}
       if (!mounted) return;
       context.pushReplacement('/review', extra: ReviewArgs('', drafts));
     } catch (e) {
       final errorStr = e.toString();
       // Offline: don't lose the recording — queue it for when we reconnect.
+      // The clip stays on disk; only its path is persisted.
       if (errorStr.contains('NETWORK_ERROR')) {
         await ref.read(voiceQueueServiceProvider).enqueue(QueuedRecording(
-              audioBase64: base64Audio,
-              mimeType: 'audio/wav',
+              path: recording.file.path,
+              mimeType: recording.mimeType,
               categories: cats,
+              durationMs: _elapsed.inMilliseconds,
             ));
         await _refreshQueued();
         if (!mounted) return;
         setState(() => _phase = _Phase.idle);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text(
-              'No connection — saved. I\'ll plan it when you\'re back online.'),
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(L.of(context).voiceSavedOffline),
         ));
+        return;
+      }
+      // Not recoverable by queueing — drop the clip so temp files don't pile up.
+      try {
+        await recording.file.delete();
+      } catch (_) {}
+      // Quota exhaustion is a paywall moment, not an error screen.
+      if (e is AiException && e.code == AiErrorCode.quotaExceeded) {
+        if (!mounted) return;
+        setState(() => _phase = _Phase.idle);
+        context.push('/paywall');
         return;
       }
       setState(() {
         _phase = _Phase.error;
-        if (errorStr.contains('RATE_LIMIT_EXCEEDED')) {
-          _error = 'Global free limit reached for today.\n\nPlease go to Settings and add your own free API key (1-click) to remove limits entirely!';
-        } else if (errorStr.contains('(502)') || errorStr.contains('(504)')) {
-          _error = 'The server timed out or rejected your request.\n\nThis usually happens if your audio recording was extremely long, or if there is a typo in your custom API key in Settings. Try a shorter recording or double-check your key!';
-        } else {
-          _error = 'Couldn\'t process your tasks. Check your connection and '
-              'that the AI endpoint is deployed.\n\n$e';
-        }
+        _error = _messageFor(e, errorStr);
       });
     }
+  }
+
+  /// Turns a failure into something the user can act on. Never surfaces a raw
+  /// exception string.
+  String _messageFor(Object e, String fallback) {
+    final l = L.of(context);
+    if (e is AiException) {
+      switch (e.code) {
+        case AiErrorCode.serviceBudget:
+          return l.errorDailyLimit;
+        case AiErrorCode.burstLimit:
+          return l.errorBurst;
+        case AiErrorCode.outputTruncated:
+          return l.errorTruncated;
+        case AiErrorCode.payloadTooLarge:
+          return l.errorTooLong;
+        case AiErrorCode.authRequired:
+          return l.errorSignIn;
+        case AiErrorCode.upstream:
+          return l.errorBusy;
+        case AiErrorCode.notConfigured:
+          return l.errorUnavailable;
+        default:
+          return l.errorGeneric;
+      }
+    }
+    return '${l.errorGeneric}\n\n$fallback';
   }
 
   /// Tries to submit the oldest queued (offline) recording. On success, routes
@@ -164,15 +211,18 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
 
     setState(() => _phase = _Phase.processing);
     try {
+      final base64Audio = base64Encode(await item.file.readAsBytes());
       final drafts = await ref.read(aiServiceProvider).parseAudio(
-            base64Audio: item.audioBase64,
+            base64Audio: base64Audio,
             mimeType: item.mimeType,
+            durationMs: item.durationMs,
             categories: item.categories.isEmpty
                 ? ['University', 'Work', 'Personal']
                 : item.categories,
             userName: profile?.name,
             recentTitles: recentTitles,
           );
+      await ref.read(voiceQueueServiceProvider).discard(item);
       if (!mounted) return;
       context.pushReplacement('/review', extra: ReviewArgs('', drafts));
     } catch (e) {
@@ -181,8 +231,8 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
       await _refreshQueued();
       if (!mounted) return;
       setState(() => _phase = _Phase.idle);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Still can\'t connect — kept your recording saved.'),
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(L.of(context).voiceStillOffline),
       ));
     }
   }
@@ -214,7 +264,7 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
             }
           },
         ),
-        title: const Text('Speak your day'),
+        title: Text(L.of(context).voiceTitle),
       ),
       body: Padding(
         padding: const EdgeInsets.all(24),
@@ -238,11 +288,11 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
           children: [
             const CircularProgressIndicator(),
             const SizedBox(height: 24),
-            Text('Turning your words into a plan…',
+            Text(L.of(context).voiceProcessingTitle,
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             Text(
-              'Transcribing, sorting, scheduling and prioritizing.',
+              L.of(context).voiceProcessingBody,
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey.shade600),
             ),
@@ -276,15 +326,14 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
               Text(
                 recording
                     ? '${_fmt(_elapsed)} / ${_fmt(_maxRecording)}'
-                    : 'Ready when you are',
+                    : L.of(context).voiceReady,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
               Text(
                 recording
-                    ? 'Listening… speak in English, Arabic, or both.'
-                    : 'Just speak naturally — English, Arabic, or a mix. '
-                        'It figures out the language automatically.',
+                    ? L.of(context).voiceListening
+                    : L.of(context).voiceReadyBody,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.grey.shade600),
               ),
@@ -343,7 +392,7 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
     if (_phase == _Phase.error) {
       return FilledButton(
         onPressed: () => setState(() => _phase = _Phase.idle),
-        child: const Text('Try again'),
+        child: Text(L.of(context).actionTryAgain),
       );
     }
     final recording = _phase == _Phase.recording;
@@ -351,9 +400,11 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
       children: [
         if (!recording) ...[
           SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: Text('Today')),
-              ButtonSegment(value: true, label: Text('This week')),
+            segments: [
+              ButtonSegment(
+                  value: false, label: Text(L.of(context).voiceScopeToday)),
+              ButtonSegment(
+                  value: true, label: Text(L.of(context).voiceScopeWeek)),
             ],
             selected: {_planWeek},
             onSelectionChanged: (Set<bool> newSelection) {
@@ -370,7 +421,7 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
         ),
         const SizedBox(height: 12),
         Text(
-          recording ? 'Tap to finish' : 'Tap to start',
+          recording ? L.of(context).voiceTapToFinish : L.of(context).voiceTapToStart,
           style: TextStyle(color: Colors.grey.shade600),
         ),
       ],

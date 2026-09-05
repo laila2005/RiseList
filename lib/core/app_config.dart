@@ -1,25 +1,27 @@
-/// App-level configuration for the AI voice-parsing backend.
+/// Build-time configuration.
 ///
-/// The voice → tasks step is handled by a tiny free Val Town endpoint that
-/// calls Google's Gemini API. After you deploy `valtown/parse_tasks.ts`,
-/// paste its URL and your chosen shared token here (or pass them at build time
-/// with --dart-define=AI_ENDPOINT=... --dart-define=AI_TOKEN=...).
+/// There is deliberately **no default and no token here**. The previous
+/// version hardcoded a live endpoint URL and a shared bearer secret as
+/// `String.fromEnvironment` defaults, so both shipped inside every APK and
+/// were identical for every install. Callers now authenticate with their own
+/// Firebase ID token, so there is no shared secret left to leak — and the
+/// endpoint must be supplied at build time:
+///
+///   flutter build appbundle --release --dart-define-from-file=config/prod.json
 class AppConfig {
   AppConfig._();
 
-  /// The Val Town endpoint URL.
-  static const String aiEndpoint = String.fromEnvironment(
-    'AI_ENDPOINT',
-    defaultValue:
-        'https://lailamohamed--edf4d486730b11f1a4021607ee4eb77e.web.val.run',
-  );
+  /// The Val Town endpoint. Empty in a build that forgot to pass it.
+  static const String aiEndpoint = String.fromEnvironment('AI_ENDPOINT');
 
-  /// Shared secret — must match the APP_TOKEN environment variable on the val.
-  /// This just stops random people from spending your Gemini quota.
-  static const String aiToken = String.fromEnvironment(
-    'AI_TOKEN',
-    defaultValue: 'voca-app-9fK2mQ7xR4tL8wZ',
-  );
+  /// Build channel, surfaced in crash reports.
+  static const String buildChannel =
+      String.fromEnvironment('BUILD_CHANNEL', defaultValue: 'dev');
 
-  static bool get isAiConfigured => !aiEndpoint.contains('REPLACE-WITH');
+  /// True only for a syntactically valid https endpoint. A release build
+  /// without one degrades gracefully — every AI affordance disables itself
+  /// rather than throwing at the user.
+  static bool get isAiConfigured =>
+      aiEndpoint.isNotEmpty &&
+      (Uri.tryParse(aiEndpoint)?.isScheme('https') ?? false);
 }

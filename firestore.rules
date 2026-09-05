@@ -2,13 +2,42 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // A user can only read and write data under their own document tree.
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
 
-      match /{document=**} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // A user owns their profile document and their task data.
+    //
+    // NOTE: subcollections are listed EXPLICITLY rather than with a recursive
+    // `match /{document=**}` wildcard. Firestore grants access if ANY matching
+    // rule allows it, so a wildcard here would silently override the
+    // `allow write: if false` on aiQuota below and let a modified client reset
+    // its own AI allowance.
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /tasks/{taskId} {
+        allow read, write: if isOwner(userId);
       }
+
+      match /categories/{categoryId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // The AI usage meter. Written only by the Cloud Function (the Admin SDK
+      // bypasses these rules); the client may read it to display remaining
+      // allowance, but never write it.
+      match /aiQuota/{day} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
+    }
+
+    // Operational state: the global spend circuit breaker, burst-limit buckets
+    // and request idempotency keys. Server-only — no client may read or write.
+    match /ops/{document=**} {
+      allow read, write: if false;
     }
   }
 }

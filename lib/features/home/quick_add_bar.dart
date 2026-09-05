@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers/app_providers.dart';
 import '../../services/ai_service.dart';
+import '../paywall/ai_gate.dart';
 import '../review/review_args.dart';
 
 class QuickAddBar extends ConsumerStatefulWidget {
@@ -21,27 +23,27 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
   Future<void> _submit(String text) async {
     if (text.trim().isEmpty) return;
     setState(() => _isProcessing = true);
-    try {
-      final categories = ref.read(categoriesProvider).value?.map((c) => c.name).toList() ?? [];
-      final routines = ref.read(settingsProvider).routines;
-      final drafts = await ref.read(aiServiceProvider).parseTranscript(
-        transcript: text, 
-        categories: categories,
-        routines: routines,
-      );
-      if (mounted) {
-        _controller.clear();
-        context.push('/review', extra: ReviewArgs('', drafts));
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to process: $e')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isProcessing = false);
-    }
+
+    final categories =
+        ref.read(categoriesProvider).value?.map((c) => c.name).toList() ?? [];
+    final routines = ref.read(settingsProvider).routines;
+
+    final drafts = await runGatedAi(
+      context,
+      ref,
+      () => ref.read(aiServiceProvider).parseTranscript(
+            transcript: text,
+            categories: categories,
+            routines: routines,
+          ),
+    );
+
+    if (!mounted) return;
+    setState(() => _isProcessing = false);
+    if (drafts == null) return; // refused or failed — already surfaced
+
+    _controller.clear();
+    context.push('/review', extra: ReviewArgs('', drafts));
   }
 
   @override
@@ -70,7 +72,7 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
         enabled: !_isProcessing,
         onSubmitted: _submit,
         decoration: InputDecoration(
-          hintText: 'Or type your task here...',
+          hintText: L.of(context).homeQuickAddHint,
           hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 15),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),

@@ -1,262 +1,322 @@
-// Voca — voice → tasks parser, powered by Google Gemini (free tier).
+// RiseList — voice → tasks parser, powered by Google Gemini.
 //
-// Handles English / Arabic / mixed speech, sent inline as audio (tested up to
-// ~9 minutes / ~18 MB). The app also passes light personal context (name +
-// recent task titles) so Gemini disambiguates names and details.
-// The Gemini key never leaves this server.
+// Deploy as the val's main.ts, alongside auth.ts, quota.ts and prompts.ts.
+//
+// Env vars required:
+//   GEMINI_API_KEY — the only secret. Nothing else is needed: callers
+//                    authenticate with their own Firebase ID token, so the
+//                    old shared APP_TOKEN (which shipped inside every APK)
+//                    is gone. Delete it from the val's env vars.
+//
+// Routes:
+//   POST /          parse audio or text into tasks, or reschedule
+//   POST /quota     read the caller's remaining allowance (for the in-app meter)
 
-const MODEL = "gemini-2.5-flash";
+import { AuthError, verifyFirebaseIdToken } from "./auth.ts";
+import {
+  AUDIO_TOKENS_PER_SECOND,
+  QuotaError,
+  billableSeconds,
+  estimateMicros,
+  isKilled,
+  readQuota,
+  refund,
+  reserve,
+  safeLocalDay,
+  settle,
+  sweepIdempotency,
+  type Tier,
+} from "./quota.ts";
+import {
+  MODEL,
+  PARSE_SCHEMA,
+  RESCHEDULE_SCHEMA,
+  parsePrompt,
+  reschedulePrompt,
+  type Ctx,
+} from "./prompts.ts";
 
-const RESPONSE_SCHEMA = {
-  type: "OBJECT",
-  properties: {
-    tasks: {
-      type: "ARRAY",
-      items: {
-        type: "OBJECT",
-        properties: {
-          title: { type: "STRING" },
-          notes: { type: "STRING" },
-          category: { type: "STRING" },
-          priority: { type: "integer", description: "1=High, 2=Medium, 3=Low." },
-          order: { type: "integer", description: "Logical execution order within the day (0, 1, 2...)." },
-          scheduledStart: { type: "string", description: "ISO-8601 string if a specific date/time was mentioned (e.g. '2026-06-28T17:00:00')." },
-          estimatedMinutes: { type: "integer", description: "Estimated duration in minutes if mentioned." },
-          isDone: { type: "boolean", description: "Set to true ONLY if the user explicitly says they have ALREADY completed/finished this task in the past." },
-          subtasks: {
-            type: "array",
-            items: { type: "string" },
-            description: "If the task is large or complex (e.g., 'prepare for exam', 'clean the house'), break it down into 2-5 actionable subtasks (e.g., 'Read Chapter 1', 'Vacuum')."
-          }
-        },
-        required: ["title", "category", "priority", "order"],
-      },
-    },
-  },
-  required: ["tasks"],
-};
+// --- input caps -------------------------------------------------------------
+// These bound the cost of any single call. Several of these fields are
+// interpolated straight into the system prompt, so they are also the
+// prompt-injection surface. Truncate rather than reject.
+const MAX_AUDIO_B64_CHARS = 9_000_000;
+const MAX_AUDIO_SECONDS = 600;
+const MAX_TRANSCRIPT_CHARS = 4_000;
+const MAX_RESCHEDULE_TASKS = 200;
+const MAX_CATEGORIES = 30;
+const MAX_CATEGORY_CHARS = 40;
+const MAX_RECENT_TITLES = 20;
+const MAX_TITLE_CHARS = 120;
+const MAX_ROUTINES = 20;
+const MAX_ROUTINE_KEY_CHARS = 60;
+const MAX_ROUTINE_VAL_CHARS = 500;
+const MAX_NAME_CHARS = 60;
 
-interface Ctx {
-  name?: string;
-  recentTitles?: string[];
-  routines?: Record<string, string>;
-  planWeek?: boolean;
+const MAX_OUTPUT_TOKENS = { audio: 8192, reschedule: 4096, text: 4096 };
+const DEFAULT_CATEGORIES = ["University", "Work", "Personal"];
+
+const clip = (s: unknown, n: number): string =>
+  typeof s === "string" ? s.slice(0, n) : "";
+
+const estTokens = (chars: number) => Math.ceil(chars / 4);
+
+function json(body: unknown, status = 200): Response {
+  return Response.json(body, { status });
 }
 
-function systemPrompt(
-  categories: string[],
-  nowIso: string,
-  tzOffsetMin: number,
-  ctx: Ctx,
-) {
-  const lines = [
-    "You are a planning assistant for a busy university student who also works a job.",
-    "You receive a raw, rambling voice brain-dump of everything they need to do.",
-    "Turn it into a clean, prioritized, time-scheduled task list.",
-    "",
-    "Language rule:",
-    "- The input may be English, Arabic, or a natural mix of both (code-switching), e.g. 'أخلّص الـ assignment الساعة 5'.",
-    "- Write task titles and notes in whichever language DOMINATES the input.",
-    "- Preserve embedded foreign words in a mixed sentence (keep 'assignment', 'gym', 'email' as-is inside an Arabic task if that is how it was said).",
-    "- Never drop a task just because a word was unclear; infer the intended meaning.",
-  ];
-
-  if (ctx.name || (ctx.recentTitles && ctx.recentTitles.length > 0) || (ctx.routines && Object.keys(ctx.routines).length > 0)) {
-    lines.push("", "User context (use to disambiguate names and details):");
-    if (ctx.name) lines.push(`- The user's name is ${ctx.name}.`);
-    if (ctx.recentTitles && ctx.recentTitles.length > 0) {
-      lines.push(
-        `- Tasks they've created recently (reuse their exact names/spellings when referenced): ${ctx.recentTitles.slice(0, 20).join("; ")}.`,
-      );
-    }
-    if (ctx.routines && Object.keys(ctx.routines).length > 0) {
-      lines.push("- Custom Routines (if the user mentions starting a routine below, automatically expand it into the specified tasks):");
-      for (const [rName, rTasks] of Object.entries(ctx.routines)) {
-        lines.push(`  * "${rName}": ${rTasks}`);
-      }
-    }
+function sanitizeRoutines(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, MAX_ROUTINES)) {
+    out[clip(k, MAX_ROUTINE_KEY_CHARS)] = clip(v, MAX_ROUTINE_VAL_CHARS);
   }
+  return Object.keys(out).length ? out : undefined;
+}
 
-  lines.push(
-    "",
-    "Rules:",
-    "- EXHAUSTIVE EXTRACTION: Extract EVERY single distinct task mentioned in the audio. Do not omit tasks or over-summarize. A single recording might contain 15-30 tasks. List them all.",
-    "- Split the input into discrete, concrete tasks. Merge obvious duplicates.",
-    "- If the user says they ALREADY did a task ('I finished my homework', 'X is done'), extract it but set isDone=true.",
-    '- Infer scheduledStart and estimatedMinutes from natural language ("after my 10am lecture", "tonight", "before 5", "next Monday", "بعد المحاضرة", "الساعة 6").',
-    `- Resolve all relative times against the user's current local time: ${nowIso} (UTC offset ${tzOffsetMin} minutes). Output scheduledStart as a LOCAL ISO-8601 datetime with no timezone suffix, or null.` + 
-    (ctx.planWeek ? " IMPORTANT: The user is planning their entire week. Distribute the tasks across the upcoming 7 days based on their input, rather than assuming tasks are all for today." : " Dates may be days ahead if the user specifies, otherwise default to today."),
-    "- priority: 1 = urgent/deadline-driven, 2 = normal, 3 = low/optional.",
-    "- order: a sensible execution order (earliest/most urgent first), starting at 0.",
-    `- category: pick from this list when it fits: ${categories.join(", ")}. Only invent a new one if none fit.`,
-    "- Keep titles short and action-oriented; put extra detail in notes.",
-    "- If there are no real tasks, return an empty tasks array.",
-  );
-
-  return lines.join("\n");
+/**
+ * Clamp the client's duration claim by a byte-derived floor, so "this 9 MB
+ * clip is one second" is not sayable. Settlement afterwards uses Gemini's own
+ * audio token count, which closes the gap entirely.
+ */
+function clampAudioSeconds(claimedMs: unknown, b64Chars: number): number {
+  const rawBytes = (b64Chars * 3) / 4;
+  const floor = rawBytes / 32_000; // nothing we record exceeds 32 kB/s
+  const claimed = typeof claimedMs === "number" && claimedMs > 0 ? claimedMs / 1000 : 0;
+  return Math.min(Math.max(claimed, floor), MAX_AUDIO_SECONDS);
 }
 
 export default async function (req: Request): Promise<Response> {
-  if (req.method !== "POST") {
-    return Response.json({ error: "Use POST" }, { status: 405 });
+  if (req.method !== "POST") return json({ error: "Use POST" }, 405);
+
+  // --- who is calling? ------------------------------------------------------
+  let user;
+  try {
+    user = await verifyFirebaseIdToken(req.headers.get("authorization"));
+  } catch (e) {
+    if (e instanceof AuthError) {
+      return json({ error: e.code, message: e.message }, 401);
+    }
+    return json({ error: "AUTH_INVALID" }, 401);
   }
 
-  const appToken = Deno.env.get("APP_TOKEN");
-  const auth = req.headers.get("authorization") ?? "";
-  if (!appToken || auth !== `Bearer ${appToken}`) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const tier: Tier = user.isAnonymous ? "anon" : "free";
+  const url = new URL(req.url);
 
-  const defaultGeminiKey = Deno.env.get("GEMINI_API_KEY");
-
-  let body: {
-    action?: string;
-    tasks?: any[];
-    transcript?: string;
-    categories?: string[];
-    now?: string;
-    timezoneOffsetMinutes?: number;
-    audio?: string;
-    audioMimeType?: string;
-    customGeminiKey?: string;
-    context?: Ctx;
-  };
+  let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+    body = {};
   }
 
-  const geminiKey = body.customGeminiKey || defaultGeminiKey;
-  if (!geminiKey) {
-    return Response.json({ error: "GEMINI_API_KEY not set and no custom key provided" }, { status: 500 });
+  // --- the in-app allowance meter ------------------------------------------
+  if (url.pathname.endsWith("/quota")) {
+    const q = await readQuota(user.uid, safeLocalDay(body.localDay), tier);
+    return json(q);
   }
 
-  const transcript = (body.transcript ?? "").trim();
-  const audio = body.audio;
-  if (!transcript && !audio) {
-    return Response.json(
-      { error: "transcript or audio is required" },
-      { status: 400 },
+  if (await isKilled()) {
+    return json(
+      { error: "SERVICE_BUDGET_EXCEEDED", message: "AI planning is paused." },
+      503,
     );
   }
 
-  const categories =
-    body.categories && body.categories.length > 0
-      ? body.categories
-      : ["University", "Work", "Personal"];
-  const nowIso = body.now ?? new Date().toISOString();
-  const tzOffset = body.timezoneOffsetMinutes ?? 0;
-  const ctx: Ctx = body.context ?? {};
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
+  if (!geminiKey) return json({ error: "SERVER_MISCONFIGURED" }, 500);
 
-  let systemInstruction = "";
-  let userParts: any[] = [];
-  let responseSchema: any = RESPONSE_SCHEMA;
+  const requestId = clip(body.requestId, 64);
+  if (!requestId) return json({ error: "INVALID_INPUT", message: "requestId required" }, 400);
 
-  if (body.action === "reschedule") {
-    const pendingTasks = body.tasks ?? [];
-    if (pendingTasks.length === 0) return Response.json({ tasks: [] });
-    
-    responseSchema = {
-      type: "OBJECT",
-      properties: {
-        tasks: {
-          type: "ARRAY",
-          items: {
-            type: "OBJECT",
-            properties: {
-              id: { type: "STRING" },
-              scheduledStart: { type: "STRING", description: "ISO-8601 string for the newly scheduled date/time." },
-              order: { type: "INTEGER", description: "Logical execution order within the day (0, 1, 2...)." },
-            },
-            required: ["id", "order"],
-          },
-        },
-      },
-      required: ["tasks"],
-    };
+  // Classify from the payload, never from a client-supplied label — a request
+  // claiming to be a cheap "breakdown" while carrying 9 MB of audio must get
+  // the audio caps.
+  const audio = typeof body.audio === "string" ? body.audio : undefined;
+  const transcript = clip(body.transcript, MAX_TRANSCRIPT_CHARS).trim();
+  const isReschedule = body.action === "reschedule";
+  const op = audio ? "audio" : isReschedule ? "reschedule" : "text";
 
-    systemInstruction = `
-You are a smart planning assistant. The user has a backlog of pending tasks that need to be rescheduled.
-Currently, it is ${nowIso}.
+  if (audio && audio.length > MAX_AUDIO_B64_CHARS) {
+    return json(
+      { error: "PAYLOAD_TOO_LARGE", message: "That recording is too long." },
+      413,
+    );
+  }
+  if (!audio && !transcript && !isReschedule) {
+    return json({ error: "INVALID_INPUT", message: "Nothing to parse." }, 400);
+  }
 
-Rules:
-1. Redistribute these tasks across the upcoming days (today and the next few days) so the user is not overwhelmed.
-2. Consider the task's priority (1=High, 2=Medium, 3=Low). High priority tasks should be scheduled sooner (today or tomorrow).
-3. Ensure no single day has too many tasks. 
-4. Output the updated scheduledStart as a local ISO-8601 string (e.g., '2026-06-28T17:00:00').
-5. Set an appropriate 'order' for each day's tasks (0, 1, 2...).
-6. You MUST return exactly the same number of tasks as provided, matching their 'id' fields.
+  const categories = Array.isArray(body.categories) && body.categories.length
+    ? body.categories.slice(0, MAX_CATEGORIES).map((c) => clip(c, MAX_CATEGORY_CHARS))
+    : DEFAULT_CATEGORIES;
 
-Here are the pending tasks to reschedule:
-${JSON.stringify(pendingTasks, null, 2)}
-`;
+  const rawCtx = (body.context ?? {}) as Record<string, unknown>;
+  const ctx: Ctx = {
+    name: clip(rawCtx.name, MAX_NAME_CHARS) || undefined,
+    recentTitles: Array.isArray(rawCtx.recentTitles)
+      ? rawCtx.recentTitles.slice(0, MAX_RECENT_TITLES).map((t) => clip(t, MAX_TITLE_CHARS))
+      : undefined,
+    routines: sanitizeRoutines(rawCtx.routines),
+    planWeek: rawCtx.planWeek === true,
+  };
+
+  const nowIso = clip(body.now, 40) || new Date().toISOString();
+  const tzOffset = typeof body.timezoneOffsetMinutes === "number"
+    ? body.timezoneOffsetMinutes
+    : 0;
+
+  // --- build the Gemini request --------------------------------------------
+  let systemInstruction: string;
+  let userParts: unknown[];
+  let responseSchema: unknown;
+
+  if (isReschedule) {
+    const tasks = Array.isArray(body.tasks) ? body.tasks.slice(0, MAX_RESCHEDULE_TASKS) : [];
+    if (tasks.length === 0) return json({ tasks: [] });
+    systemInstruction = reschedulePrompt(nowIso, tasks);
     userParts = [{ text: "Please reschedule my tasks." }];
+    responseSchema = RESCHEDULE_SCHEMA;
   } else {
-    // Normal parsing logic
-    const transcript = (body.transcript ?? "").trim();
-    const audio = body.audio;
-    if (!transcript && !audio) {
-      return Response.json(
-        { error: "transcript or audio is required" },
-        { status: 400 },
-      );
-    }
-
-    systemInstruction = systemPrompt(categories, nowIso, tzOffset, ctx);
+    systemInstruction = parsePrompt(categories, nowIso, tzOffset, ctx);
+    responseSchema = PARSE_SCHEMA;
     userParts = audio
       ? [
-        {
-          text:
-            "Here is my spoken brain-dump as an audio clip. Transcribe it (it may be English, Arabic, or a natural mix) and turn it into the task list following the rules.",
-        },
-        {
-          inline_data: {
-            mime_type: body.audioMimeType ?? "audio/wav",
-            data: audio,
+          {
+            text: "Here is my spoken brain-dump as an audio clip. Transcribe it (it may be English, Arabic, or a natural mix) and turn it into the task list following the rules.",
           },
-        },
-      ]
+          {
+            inline_data: {
+              mime_type: clip(body.audioMimeType, 40) || "audio/aac",
+              data: audio,
+            },
+          },
+        ]
       : [{ text: transcript }];
   }
 
-  const url =
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${geminiKey}`;
+  const maxOutputTokens = MAX_OUTPUT_TOKENS[op];
 
-  const geminiResp = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      system_instruction: {
-        parts: [{ text: systemInstruction }],
-      },
-      contents: [{ role: "user", parts: userParts }],
-      generationConfig: {
-        responseMimeType: "application/json",
-        responseSchema: responseSchema,
-        temperature: 0.2,
-      },
-    }),
+  // --- reserve before spending ---------------------------------------------
+  const audioSeconds = audio ? clampAudioSeconds(body.audioDurationMs, audio.length) : 0;
+  const promptTokens = estTokens(systemInstruction.length + transcript.length);
+  const seconds = billableSeconds(audioSeconds, promptTokens);
+  const micros = estimateMicros({
+    audioSeconds,
+    textTokens: promptTokens,
+    outputTokens: maxOutputTokens, // pessimistic on purpose
   });
 
-  if (!geminiResp.ok) {
-    const detail = await geminiResp.text();
-    return Response.json(
-      { error: "Gemini request failed", status: geminiResp.status, detail },
-      { status: 502 },
-    );
+  let reservation;
+  try {
+    reservation = await reserve({
+      uid: user.uid,
+      tier,
+      requestId,
+      localDay: safeLocalDay(body.localDay),
+      seconds,
+      micros,
+      unlimited: false,
+    });
+  } catch (e) {
+    if (e instanceof QuotaError) {
+      const status = e.code === "SERVICE_BUDGET_EXCEEDED"
+        ? 503
+        : e.code === "DUPLICATE_REQUEST"
+          ? 409
+          : 429;
+      return json(
+        { error: e.code, message: e.message, retryAfterSeconds: e.retryAfterSeconds },
+        status,
+      );
+    }
+    throw e;
   }
 
-  const gemini = await geminiResp.json();
-  const text: string | undefined =
-    gemini?.candidates?.[0]?.content?.parts?.[0]?.text;
-
-  if (!text) return Response.json({ tasks: [] });
-
+  // --- call Gemini ----------------------------------------------------------
   try {
-    const parsed = JSON.parse(text);
-    return Response.json({ tasks: parsed.tasks ?? [] });
-  } catch {
-    return Response.json({ tasks: [] });
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          // Header rather than ?key= — keeps the key out of URLs and logs.
+          "x-goog-api-key": geminiKey,
+        },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: "user", parts: userParts }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema,
+            temperature: 0.2,
+            maxOutputTokens,
+            candidateCount: 1,
+            // 2.5 Flash is a thinking model. Left unset, thinking tokens are
+            // generated and billed as output on EVERY call — invisibly, and
+            // pointlessly for temperature-0.2 structured extraction.
+            thinkingConfig: { thinkingBudget: 0 },
+          },
+        }),
+      },
+    );
+
+    if (!resp.ok) {
+      await refund(reservation);
+      const detail = await resp.text();
+      if (resp.status === 429) {
+        return json({ error: "RATE_LIMIT_EXCEEDED" }, 503);
+      }
+      return json({ error: "UPSTREAM_ERROR", status: resp.status, detail: detail.slice(0, 300) }, 502);
+    }
+
+    const gemini = await resp.json();
+    const candidate = gemini?.candidates?.[0];
+    const usage = gemini?.usageMetadata ?? {};
+
+    // Settle from ground truth rather than the estimate.
+    const actualAudioTokens = (usage.promptTokensDetails ?? []).find(
+      (d: { modality?: string }) => d.modality === "AUDIO",
+    )?.tokenCount ?? 0;
+    const actualTextTokens = Math.max(0, (usage.promptTokenCount ?? 0) - actualAudioTokens);
+    const actualOutTokens = (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0);
+    const actualAudioSeconds = actualAudioTokens / AUDIO_TOKENS_PER_SECOND;
+
+    await settle(reservation, {
+      micros: estimateMicros({
+        audioSeconds: actualAudioSeconds,
+        textTokens: actualTextTokens,
+        outputTokens: actualOutTokens,
+      }),
+      audioSeconds: actualAudioSeconds,
+    });
+
+    // Truncation used to fall through as {tasks: []}, so a user lost an
+    // 8-minute brain-dump, was told "0 tasks found", and still paid.
+    if (candidate?.finishReason === "MAX_TOKENS") {
+      return json(
+        {
+          error: "AI_OUTPUT_TRUNCATED",
+          message: "That was a lot at once — try splitting it into two recordings.",
+        },
+        422,
+      );
+    }
+
+    const text: string | undefined = candidate?.content?.parts?.[0]?.text;
+    if (!text) return json({ tasks: [] });
+
+    try {
+      const parsed = JSON.parse(text);
+      // Best-effort housekeeping; never block the response on it.
+      sweepIdempotency().catch(() => {});
+      return json({ tasks: parsed.tasks ?? [] });
+    } catch {
+      return json({ error: "AI_OUTPUT_TRUNCATED" }, 422);
+    }
+  } catch (e) {
+    await refund(reservation);
+    return json({ error: "UPSTREAM_ERROR", message: String(e).slice(0, 200) }, 502);
   }
 }
