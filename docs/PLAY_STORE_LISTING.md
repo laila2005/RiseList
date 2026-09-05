@@ -26,8 +26,9 @@ WHY RISELIST
 • 🏠 Home-screen widget — record or check tasks without opening the app
 • ☁️ Syncs across your devices; works offline
 
-Free to use. Bring your own free API key for unlimited voice planning, or upgrade to Pro
-for hosted unlimited AI and premium features.
+Completely free. Every feature is included — no subscription and nothing held back.
+Voice planning has a daily allowance (10 minutes of audio), which is what keeps the
+app free to run for everyone.
 
 Start every morning in control. Rise. Speak. Done.
 
@@ -50,21 +51,32 @@ voice notes, Arabic to-do, morning planner
 Also required: Feature graphic 1024×500 (brand gradient + logo + tagline "Rise. Speak. Done.").
 
 ## Data Safety form answers
-- Collects: Email address (account), App activity (your tasks/settings), Audio (voice clip,
-  processed to create tasks).
-- Purpose: App functionality, account management.
-- Shared with third parties: Processing providers (Google Firebase, Google Gemini) for the
-  feature to work — not sold, not for ads.
+- Collects: Email address (account; optional — guest sign-in collects none), App activity
+  (your tasks/settings), Audio (voice clip, processed to create tasks), Crash logs and
+  diagnostics (Firebase Crashlytics).
+- Purpose: App functionality, account management, crash diagnostics.
+- Shared with third parties: Processing providers (Google Firebase, Google Gemini, Val Town)
+  for the feature to work — not sold, not for ads.
 - Encrypted in transit: Yes.
-- Users can request deletion: Yes (email support@lm-tech-solutions.com).
+- Users can delete their data: Yes — in-app (Settings → Delete account) and by email.
+
+⚠️ Do NOT tick "data is not used to train AI models" while the app runs on Gemini's FREE
+tier. Google may use free-tier content to improve its products, and human reviewers may
+read it. Either move to the paid tier before submitting, or answer accordingly.
 
 ## Content rating
 Everyone (questionnaire: no violence, no user-to-user sharing, etc.).
 
 ## Required URLs
-- Privacy policy (live now): https://claude.ai/code/artifact/327d9181-5aeb-4edc-8350-c1025b586b45
-- Privacy policy (on your domain): https://lm-tech-solutions.com/riselist/privacy  (host docs/landing/privacy.html)
+- Privacy policy: https://rise-list.vercel.app/privacy.html  (docs/landing/privacy.html)
+- Terms of service: https://rise-list.vercel.app/terms.html  (docs/landing/terms.html)
+- Account deletion (required by Play for apps with accounts — must be reachable
+  without installing the app): host a page describing Settings → Delete account,
+  plus the support email as a fallback.
 - Support email: support@lm-tech-solutions.com
+
+NOTE: Play requires a stable, publicly reachable privacy URL. Do not use a
+claude.ai artifact link — it is not a durable hosting location.
 
 ## Build to upload
 Android App Bundle (.aab), signed with Play App Signing:

@@ -26,50 +26,72 @@
     <div class="wrap">
       <div class="brand"><img src="riselist_icon.svg" alt="RiseList"/> RiseList</div>
       <h1>Privacy Policy</h1>
-      <div class="meta">Last updated 4 July 2026 · LM Smart Solutions</div>
+      <div class="meta">Last updated 5 September 2026 · LM Smart Solutions</div>
     </div>
   </div>
-  <div class="body"><div class="wrap">
+  <div class="wrap body">
     <p>RiseList turns your spoken notes into organized tasks. This policy explains what we
-    collect, why, and your choices. We do <strong>not</strong> sell your data or use it for advertising.</p>
+    collect, why, and your choices. We do <strong>not</strong> sell your data or use it for
+    advertising.</p>
 
     <h2>Information we collect</h2>
     <ul>
-      <li><strong>Account information</strong> — your email and display name, via Firebase Authentication, to secure your account.</li>
+      <li><strong>Account information</strong> — your email address and display name, via Firebase Authentication. You may instead continue as a <strong>guest</strong>, which creates an anonymous account with no email attached.</li>
       <li><strong>Your tasks and settings</strong> — titles, notes, categories, schedules, subtasks, streaks and preferences, stored in Firebase Cloud Firestore so they sync across your devices.</li>
-      <li><strong>Voice recordings</strong> — when you tap the mic, a short audio clip is recorded on your device and sent to our processing endpoint, which forwards it to Google's Gemini API solely to transcribe your speech and extract tasks. The clip is processed to create your tasks and is <strong>not retained by us</strong> after processing.</li>
-      <li><strong>Device permissions</strong> — microphone (to record) and notifications (reminders and your morning briefing). Revoke either in your device settings anytime.</li>
+      <li><strong>Voice recordings</strong> — when you tap the mic, a short clip is recorded on your device and sent to our processing endpoint, which forwards it to Google's Gemini API to transcribe your speech and extract tasks. We do not store the clip on our servers after your tasks are generated. See <em>AI processing</em> below for what Google may do with it.</li>
+      <li><strong>Usage counters</strong> — how many seconds of audio you send each day, so we can apply a fair daily limit. A count only; it contains none of your task content.</li>
+      <li><strong>Crash diagnostics</strong> — if the app crashes we send the error, a stack trace and basic device information to Firebase Crashlytics. It does not include your tasks or recordings.</li>
+      <li><strong>Device permissions</strong> — microphone (to record) and notifications (reminders and your morning briefing). Revocable in your device settings at any time.</li>
     </ul>
+
+    <h2>AI processing — please read this</h2>
+    <p>Your voice clip is transcribed by <strong>Google's Gemini API</strong>. What Google may
+    do with it depends on which tier of that service the app runs on, and we want to be direct
+    about it:</p>
+    <ul>
+      <li>On Google's <strong>free tier</strong>, Google may use submitted content and generated responses to improve its products, and <strong>human reviewers may read and annotate that content</strong>.</li>
+      <li>On Google's <strong>paid tier</strong>, Google states it does not use submitted content to improve its products.</li>
+    </ul>
+    <p><strong>RiseList currently uses the free tier.</strong> That means your recordings —
+    which may contain personal details about your work, studies, health or relationships —
+    could be read by a human reviewer at Google. If that is not acceptable to you, please do
+    not use the voice feature. We will update this section if we move to the paid tier.</p>
 
     <h2>How we use your information</h2>
     <ul>
-      <li>To convert your speech into a scheduled, prioritized task list.</li>
-      <li>To sync and back up your tasks across devices.</li>
-      <li>To send the reminders, morning briefing, and weekly review you enable.</li>
+      <li>To convert speech into scheduled, prioritized tasks.</li>
+      <li>To sync and back up your tasks across your devices.</li>
+      <li>To send the reminders, morning briefing and weekly review you enable.</li>
+      <li>To apply daily usage limits and prevent abuse.</li>
+      <li>To diagnose crashes and improve reliability.</li>
     </ul>
-    <p>We do not use your data for advertising, and we do not sell or rent it.</p>
 
     <h2>Third-party services</h2>
     <ul>
-      <li><strong>Google Firebase</strong> (Authentication, Cloud Firestore) — account and data storage. See <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>.</li>
-      <li><strong>Google Gemini API</strong> — transcription and task extraction from your voice clip.</li>
-      <li>If you provide your <strong>own</strong> Gemini key in Settings, your clips are processed with your key instead of ours.</li>
+      <li><strong>Google Firebase</strong> (Authentication, Cloud Firestore, Crashlytics) — accounts, storage and crash reporting. <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>.</li>
+      <li><strong>Google Gemini API</strong> — transcription and task extraction. See <em>AI processing</em> above.</li>
+      <li><strong>Val Town</strong> — hosts the small server holding our Gemini credentials and applying usage limits. Your request passes through it; we do not store your content there.</li>
     </ul>
 
     <h2>Data retention and deletion</h2>
-    <p>Your data remains until you delete it or request account deletion. To delete your account
-    and all associated data, email <a href="mailto:support@lm-tech-solutions.com">support@lm-tech-solutions.com</a>
-    and we will remove it within 30 days.</p>
+    <p>Your tasks and account data remain until you delete them.</p>
+    <ul>
+      <li><strong>In the app</strong> — Settings → Delete account. This permanently removes your account and all of your tasks, categories and settings.</li>
+      <li><strong>By email</strong> — write to <a href="mailto:support@lm-tech-solutions.com">support@lm-tech-solutions.com</a> and we will remove your data within 30 days.</li>
+    </ul>
+    <p>Usage counters are retained for up to 30 days and are not linked to your task content.</p>
 
     <h2>Children's privacy</h2>
     <p>RiseList is not directed to children under 13, and we do not knowingly collect their data.</p>
 
     <h2>Security</h2>
-    <p>Data in transit is encrypted (HTTPS/TLS). Firebase security rules ensure only you can
-    access your own tasks.</p>
+    <p>Data in transit is encrypted (HTTPS/TLS). Requests to our processing endpoint are
+    authenticated with a short-lived token issued to your account, so no one else can make
+    requests on your behalf. Your task data is protected by Firebase security rules so only
+    you can read or write it.</p>
 
     <h2>Changes</h2>
-    <p>We may update this policy; the "Last updated" date reflects the latest version.</p>
+    <p>We may update this policy; the date above reflects the latest version.</p>
 
     <div class="foot">
       Questions? <a href="mailto:support@lm-tech-solutions.com">support@lm-tech-solutions.com</a><br>
