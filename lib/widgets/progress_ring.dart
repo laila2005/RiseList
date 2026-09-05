@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import '../l10n/app_localizations.dart';
 
 /// Animated circular progress ring with centered label.
 class ProgressRing extends StatelessWidget {
@@ -42,7 +43,7 @@ class ProgressRing extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'done',
+                  L.of(context).homeProgressDone,
                   style: TextStyle(
                     fontSize: size * 0.12,
                     color: Colors.white.withValues(alpha: 0.85),
