@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/routing/app_router.dart';
 import 'models/app_settings.dart';
+import 'models/task.dart';
 import 'firebase_options.dart';
 import 'providers/app_providers.dart';
 import 'services/notification_service.dart';
@@ -17,6 +22,9 @@ import 'services/notification_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Only Firebase has to be ready before the first frame — the router's auth
+  // redirect depends on it. Everything else used to be awaited here too,
+  // costing ~250-900 ms of blank screen for work nothing on screen needs.
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
@@ -28,68 +36,19 @@ Future<void> main() async {
     cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
   );
 
-  final container = ProviderContainer();
-  // Prepare local notifications + timezone data up front.
-  final notif = container.read(notificationServiceProvider);
-  await notif.init();
-
-  // Wire the tap-while-running deep-link callback.
-  notif.onSelectRoute = (route) => container.read(routerProvider).go(route);
-
-  Future<void> scheduleBriefing(AppSettings settings) async {
-    if (settings.morningBriefingEnabled) {
-      final parts = settings.morningBriefingTime.split(':');
-      final count = container.read(todayTasksProvider).length;
-      final body = count > 0
-          ? 'You have $count task(s) planned today — tap to plan your day.'
-          : 'Tap to plan your day with your voice.';
-      await notif.scheduleMorningBriefing(
-        hour: int.tryParse(parts[0]) ?? 7,
-        minute: int.tryParse(parts.length > 1 ? parts[1] : '30') ?? 30,
-        body: body,
-      );
-    } else {
-      await notif.cancelMorningBriefing();
-    }
+  // Route both Flutter framework errors and uncaught async errors to
+  // Crashlytics. Google Play judges the app on crash and ANR rates and will
+  // quietly derank it for exceeding them — without this we would only find
+  // out from the Play Console, well after the damage.
+  if (!kDebugMode) {
+    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
   }
 
-  // Best-effort: reschedule the morning briefing with today's task count so
-  // the notification body stays accurate after an app restart.
-  final settings = container.read(settingsProvider);
-  await scheduleBriefing(settings);
-
-  // Reschedule if settings change
-  container.listen(
-    settingsProvider,
-    (prev, next) {
-      if (prev?.morningBriefingTime != next.morningBriefingTime ||
-          prev?.morningBriefingEnabled != next.morningBriefingEnabled) {
-        scheduleBriefing(next);
-      }
-    },
-  );
-
-  await notif.scheduleWeeklyReview();
-
-  // Check if the app was cold-started from a notification tap.
-  final startRoute = await notif.initialRoute();
-  final widgetLaunch = await HomeWidget.initiallyLaunchedFromHomeWidget();
-  final initialRoute = widgetLaunch?.path != null ? '/voice?autostart=true' : startRoute;
-
-  // Setup Quick Actions
-  const QuickActions quickActions = QuickActions();
-  quickActions.initialize((String shortcutType) {
-    if (shortcutType == 'action_record') {
-      container.read(routerProvider).go('/voice?autostart=true');
-    }
-  });
-  quickActions.setShortcutItems(<ShortcutItem>[
-    const ShortcutItem(
-      type: 'action_record',
-      localizedTitle: 'Record Voice Note',
-      icon: 'ic_launcher', // Usually the app icon
-    ),
-  ]);
+  final container = ProviderContainer();
 
   runApp(
     UncontrolledProviderScope(
@@ -98,50 +57,151 @@ Future<void> main() async {
     ),
   );
 
-  // Navigate to the deep-link route after the first frame so the widget
-  // tree (including GoRouter) is fully mounted.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(_startBackgroundServices(container));
+  });
+}
+
+/// Notifications, deep links, shortcuts and home-widget sync.
+///
+/// All deferred until after the first frame: none of it affects what the user
+/// sees on launch, and together it was the bulk of the pre-`runApp` cost.
+Future<void> _startBackgroundServices(ProviderContainer container) async {
+  final notif = container.read(notificationServiceProvider);
+  await notif.init();
+
+  notif.onSelectRoute = (route) => container.read(routerProvider).go(route);
+
+  _wireMorningBriefing(container, notif);
+  unawaited(notif.scheduleWeeklyReview());
+
+  // Cold start: a notification tap or a home-widget tap can each ask for a
+  // specific route. A widget launch wins because it is the more explicit
+  // intent — the user tapped a specific control, not a reminder.
+  final startRoute = await notif.initialRoute();
+  final widgetLaunch = await HomeWidget.initiallyLaunchedFromHomeWidget();
+  final initialRoute =
+      widgetLaunch?.path != null ? '/voice?autostart=true' : startRoute;
   if (initialRoute != null) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      container.read(routerProvider).go(initialRoute);
-    });
+    container.read(routerProvider).go(initialRoute);
   }
 
-  // Listen for widget clicks while app is running
-  HomeWidget.widgetClicked.listen((Uri? uri) {
-    if (uri?.host == 'route' && uri?.pathSegments.isNotEmpty == true) {
-      if (uri!.pathSegments[0] == 'voice') {
-        container.read(routerProvider).go('/voice?autostart=true');
-      } else if (uri.pathSegments[0] == 'task' && uri.pathSegments.length > 1) {
-        container.read(routerProvider).go('/task/${uri.pathSegments[1]}');
-      }
+  const quickActions = QuickActions();
+  quickActions.initialize((shortcutType) {
+    if (shortcutType == 'action_record') {
+      container.read(routerProvider).go('/voice?autostart=true');
+    }
+  });
+  unawaited(quickActions.setShortcutItems(const <ShortcutItem>[
+    ShortcutItem(
+      type: 'action_record',
+      localizedTitle: 'Record Voice Note',
+      icon: 'ic_launcher',
+    ),
+  ]));
+
+  HomeWidget.widgetClicked.listen((uri) {
+    if (uri?.host != 'route' || uri!.pathSegments.isEmpty) return;
+    final segment = uri.pathSegments.first;
+    if (segment == 'voice') {
+      container.read(routerProvider).go('/voice?autostart=true');
+    } else if (segment == 'task' && uri.pathSegments.length > 1) {
+      container.read(routerProvider).go('/task/${uri.pathSegments[1]}');
     }
   });
 
-  // Sync tasks to home widget
-  container.listen(
-    tasksProvider,
-    (prev, next) async {
-      final tasks = next.value ?? [];
-      final prefs = await SharedPreferences.getInstance();
-      final scope = prefs.getString('widget_task_scope') ?? 'today';
-      
-      final now = DateTime.now();
-      final filteredTasks = tasks.where((t) {
-        if (scope == 'all') return !t.isDone;
-        if (t.isDone) return false;
-        if (t.scheduledStart == null && t.dueDate == null) return false;
-        final d = t.scheduledStart ?? t.dueDate!;
-        return d.year == now.year && d.month == now.month && d.day == now.day;
-      }).toList();
+  _wireHomeWidgetSync(container);
+}
 
-      // Serialize tasks manually to avoid complex JSON parsing in Kotlin
-      final sb = StringBuffer();
-      for (final t in filteredTasks) {
-        sb.writeln('${t.id}|${t.title}|${t.category}|${t.priority}');
+/// Keeps the daily briefing in step with the user's saved preferences.
+///
+/// This used to read `settingsProvider` and `todayTasksProvider` synchronously
+/// during `main()` — before auth had emitted, so it *always* saw
+/// `const AppSettings()` defaults and a task count of zero. The visible
+/// consequence: anyone who turned the morning briefing off had it silently
+/// re-enabled on every cold start. Listening to the user document instead
+/// means we act on real settings, once they exist.
+void _wireMorningBriefing(
+  ProviderContainer container,
+  NotificationService notif,
+) {
+  Future<void> apply(AppSettings settings) async {
+    if (!settings.morningBriefingEnabled) {
+      await notif.cancelMorningBriefing();
+      return;
+    }
+    final parts = settings.morningBriefingTime.split(':');
+    final count = container.read(todayTasksProvider).length;
+    await notif.scheduleMorningBriefing(
+      hour: int.tryParse(parts[0]) ?? 7,
+      minute: int.tryParse(parts.length > 1 ? parts[1] : '30') ?? 30,
+      body: count > 0
+          ? 'You have $count task(s) planned today — tap to plan your day.'
+          : 'Tap to plan your day with your voice.',
+    );
+  }
+
+  AppSettings? last;
+  container.listen<AsyncValue<Map<String, dynamic>?>>(
+    userDocProvider,
+    (_, next) {
+      if (!next.hasValue) return;
+      final settings = container.read(settingsProvider);
+      if (last != null &&
+          last!.morningBriefingEnabled == settings.morningBriefingEnabled &&
+          last!.morningBriefingTime == settings.morningBriefingTime) {
+        return;
       }
-      
-      await HomeWidget.saveWidgetData<String>('widget_tasks', sb.toString());
-      await HomeWidget.updateWidget(name: 'VocaListWidgetProvider');
+      last = settings;
+      unawaited(apply(settings));
     },
+    fireImmediately: true,
   );
+}
+
+/// Mirrors the task list into the Android home-screen widget.
+///
+/// Debounced and de-duplicated: Firestore emits twice per write with offline
+/// persistence on, and this does disk I/O plus two platform channels each
+/// time. Ticking one checkbox previously triggered two full serialisations,
+/// two preference writes and two system widget refreshes.
+void _wireHomeWidgetSync(ProviderContainer container) {
+  Timer? debounce;
+  String? lastPayload;
+
+  Future<void> sync(List<Task> tasks) async {
+    final prefs = await SharedPreferences.getInstance();
+    final scope = prefs.getString('widget_task_scope') ?? 'today';
+    final now = DateTime.now();
+
+    final visible = tasks.where((t) {
+      if (t.isDone) return false;
+      if (scope == 'all') return true;
+      final d = t.scheduledStart ?? t.dueDate;
+      if (d == null) return false;
+      return d.year == now.year && d.month == now.month && d.day == now.day;
+    });
+
+    // A home-screen widget shows a handful of rows; serialising hundreds is
+    // pure waste. The Kotlin side splits on \n and |, so strip both from
+    // titles rather than letting one corrupt every field after it.
+    final sb = StringBuffer();
+    for (final t in visible.take(20)) {
+      final title = t.title.replaceAll(RegExp(r'[|\n\r]'), ' ');
+      sb.writeln('${t.id}|$title|${t.category}|${t.priority}');
+    }
+    final payload = sb.toString();
+    if (payload == lastPayload) return; // nothing the widget would render differently
+    lastPayload = payload;
+
+    await HomeWidget.saveWidgetData<String>('widget_tasks', payload);
+    await HomeWidget.updateWidget(name: 'VocaListWidgetProvider');
+  }
+
+  container.listen<AsyncValue<List<Task>>>(tasksProvider, (_, next) {
+    debounce?.cancel();
+    debounce = Timer(const Duration(milliseconds: 600), () {
+      unawaited(sync(next.value ?? const []));
+    });
+  });
 }

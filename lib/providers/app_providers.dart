@@ -40,10 +40,36 @@ final tasksProvider = StreamProvider<List<Task>>((ref) {
   return ref.watch(firestoreServiceProvider).watchTasks(uid);
 });
 
+/// Marks a task instance that exists only in memory — a future occurrence of a
+/// recurring task, generated for display. These have no Firestore document, so
+/// they must never reach a write path; use [realTaskId] before mutating.
+bool isVirtualTaskId(String id) {
+  final i = id.indexOf('_');
+  return i > 0 && DateTime.tryParse(id.substring(i + 1)) != null;
+}
+
+/// The id of the underlying Firestore document for any task id, virtual or not.
+String realTaskId(String id) {
+  if (!isVirtualTaskId(id)) return id;
+  return id.substring(0, id.indexOf('_'));
+}
+
+/// Hard ceiling on generated occurrences per rule, as a backstop against a
+/// malformed recurrence producing an unbounded loop.
+const _maxOccurrencesPerRule = 32;
+
 /// All tasks, with recurring tasks lazily expanded for the next 14 days.
-final expandedTasksProvider = Provider<List<Task>>((ref) {
-  final tasks = ref.watch(tasksProvider).value ?? const [];
-  final now = DateTime.now();
+final expandedTasksProvider = Provider<List<Task>>(
+    (ref) => expandRecurringTasks(ref.watch(tasksProvider).value ?? const []));
+
+/// Materialises upcoming occurrences of recurring tasks, for display only.
+///
+/// Kept pure and `asOf`-injectable so the date arithmetic — the part that has
+/// actually gone wrong before — can be tested directly, without standing up a
+/// provider container or a fake Firestore.
+List<Task> expandRecurringTasks(List<Task> tasks, {DateTime? asOf}) {
+  final now = asOf ?? DateTime.now();
+  final startOfToday = DateTime(now.year, now.month, now.day);
   final horizon = now.add(const Duration(days: 14));
   final result = <Task>[];
 
@@ -51,7 +77,17 @@ final expandedTasksProvider = Provider<List<Task>>((ref) {
     result.add(t);
     if (t.recurrence != null && !t.isDone) {
       DateTime current = t.scheduledStart ?? now;
-      while (true) {
+      // `scheduledStart` only advances when the task is completed, so a habit
+      // the user skipped for a while can sit months in the past. Walking day
+      // by day from there generated one throwaway Task per elapsed day — ~379
+      // for a year-old daily habit, twice per Firestore write. Start from
+      // today instead, keeping the original time of day.
+      if (current.isBefore(startOfToday)) {
+        current = DateTime(
+            now.year, now.month, now.day, current.hour, current.minute);
+      }
+      var generated = 0;
+      while (generated < _maxOccurrencesPerRule) {
         DateTime? next;
         if (t.recurrence!.frequency == RecurrenceFrequency.daily) {
           next = current.add(const Duration(days: 1));
@@ -74,11 +110,12 @@ final expandedTasksProvider = Provider<List<Task>>((ref) {
         if (end != null && next.isAfter(end)) break;
         result.add(t.copyWith(id: '${t.id}_$next', scheduledStart: next));
         current = next;
+        generated++;
       }
     }
   }
   return result;
-});
+}
 
 /// Tasks scheduled for (or due) today, sorted by priority then order.
 final todayTasksProvider = Provider<List<Task>>((ref) {

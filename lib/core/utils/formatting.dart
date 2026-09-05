@@ -7,8 +7,12 @@ import '../theme/app_colors.dart';
 class Fmt {
   Fmt._();
 
-  static String time(DateTime? dt) =>
-      dt == null ? '' : DateFormat.jm().format(dt);
+  // Constructed once. `DateFormat` parses its skeleton and resolves locale
+  // data on construction, and these are called per task card per list build.
+  static final _time = DateFormat.jm();
+  static final _monthDay = DateFormat.MMMEd();
+
+  static String time(DateTime? dt) => dt == null ? '' : _time.format(dt);
 
   static String dayLabel(DateTime dt) {
     final now = DateTime.now();
@@ -19,7 +23,7 @@ class Fmt {
       0 => 'Today',
       1 => 'Tomorrow',
       -1 => 'Yesterday',
-      _ => DateFormat.MMMEd().format(dt),
+      _ => _monthDay.format(dt),
     };
   }
 

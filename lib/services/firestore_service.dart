@@ -137,18 +137,30 @@ class FirestoreService {
 
   /// Permanently deletes ALL of a user's data (tasks, categories, profile).
   /// Used by account deletion (Google Play data-deletion requirement).
+  /// Firestore caps a WriteBatch at 500 operations. A single batch therefore
+  /// failed outright for anyone with 500+ documents — and a recurring habit
+  /// writes one completion record a day, so engaged users hit that within a
+  /// year. That made account deletion impossible for exactly the users most
+  /// likely to request it, which the privacy policy promises within 30 days.
+  static const _maxBatchOps = 450; // headroom under Firestore's 500
+
   Future<void> deleteAllUserData(String uid) async {
-    final batch = _db.batch();
-    final tasks = await _tasksRef(uid).get();
-    for (final d in tasks.docs) {
-      batch.delete(d.reference);
+    final refs = <DocumentReference<Map<String, dynamic>>>[
+      ...(await _tasksRef(uid).get()).docs.map((d) => d.reference),
+      ...(await _categoriesRef(uid).get()).docs.map((d) => d.reference),
+    ];
+
+    for (var i = 0; i < refs.length; i += _maxBatchOps) {
+      final batch = _db.batch();
+      for (final ref in refs.skip(i).take(_maxBatchOps)) {
+        batch.delete(ref);
+      }
+      await batch.commit();
     }
-    final cats = await _categoriesRef(uid).get();
-    for (final d in cats.docs) {
-      batch.delete(d.reference);
-    }
-    batch.delete(_userRef(uid));
-    await batch.commit();
+
+    // The profile document goes last, so an interrupted deletion leaves an
+    // account that can sign in and retry rather than an orphaned data tree.
+    await _userRef(uid).delete();
   }
 
   static DateTime _dateOnly(DateTime dt) => DateTime(dt.year, dt.month, dt.day);

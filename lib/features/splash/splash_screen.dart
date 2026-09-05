@@ -1,21 +1,38 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// Fast "a morning in ~2 seconds" splash: the sky warms from night to dawn,
+import '../../l10n/app_localizations.dart';
+import '../../services/firebase_providers.dart';
+
+/// Fast "a morning in a moment" splash: the sky warms from night to dawn,
 /// a soft sun glows up behind the logo, and three tasks tick off.
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _dawn;
-  Timer? _timer;
+  Timer? _minTimer;
+  Timer? _maxTimer;
+  bool _minElapsed = false;
+  bool _left = false;
+
+  /// Long enough for the dawn to read as deliberate rather than a flash.
+  static const _minDisplay = Duration(milliseconds: 1200);
+
+  /// A ceiling, not a floor. Previously this was a hard 2,300 ms wait, which
+  /// on a release build was most of the measured ~2.9 s cold start — the app
+  /// was ready roughly 0.6 s in and then sat here. Now we leave as soon as
+  /// Firebase has restored (or ruled out) a session, and this only catches the
+  /// case where that never resolves.
+  static const _maxDisplay = Duration(milliseconds: 2500);
 
   static const _night = [Color(0xFF130F2E), Color(0xFF2A1E63), Color(0xFF4A2E7A)];
   static const _day = [Color(0xFF6C5CE7), Color(0xFFFD79A8), Color(0xFFFF9A76)];
@@ -27,20 +44,40 @@ class _SplashScreenState extends State<SplashScreen>
       vsync: this,
       duration: const Duration(milliseconds: 1500),
     )..forward();
-    _timer = Timer(const Duration(milliseconds: 2300), () {
-      if (mounted) context.go('/');
+    _minTimer = Timer(_minDisplay, () {
+      _minElapsed = true;
+      _leaveIfReady();
     });
+    _maxTimer = Timer(_maxDisplay, _leave);
+  }
+
+  /// Leaving before auth has emitted would let the router bounce a signed-in
+  /// user to /auth for a frame.
+  void _leaveIfReady() {
+    if (!_minElapsed) return;
+    if (!ref.read(authStateProvider).hasValue) return;
+    _leave();
+  }
+
+  void _leave() {
+    if (_left || !mounted) return;
+    _left = true;
+    context.go('/');
   }
 
   @override
   void dispose() {
     _dawn.dispose();
-    _timer?.cancel();
+    _minTimer?.cancel();
+    _maxTimer?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(authStateProvider, (_, next) {
+      if (next.hasValue) _leaveIfReady();
+    });
     final reduce = MediaQuery.of(context).disableAnimations;
 
     return Scaffold(
@@ -93,8 +130,11 @@ class _SplashScreenState extends State<SplashScreen>
     );
     Widget logo = ClipRRect(
       borderRadius: BorderRadius.circular(30),
+      // The source is 1024x1024. Without cacheWidth Flutter decodes the full
+      // 1024x1024x4 = 4 MB bitmap to paint 128 logical pixels, at the exact
+      // moment startup is most contended.
       child: Image.asset('assets/images/riselist_icon.png',
-          width: 128, height: 128, fit: BoxFit.cover),
+          width: 128, height: 128, cacheWidth: 384, fit: BoxFit.cover),
     );
 
     if (!reduce) {
@@ -110,7 +150,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     Widget title = const Text('RiseList',
         style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 1.2));
-    Widget tagline = Text('Rise. Speak. Done.',
+    Widget tagline = Text(L.of(context).splashTagline,
         style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.9), letterSpacing: 1.5));
     if (!reduce) {
       title = title.animate().fadeIn(delay: 750.ms, duration: 400.ms).slideY(begin: 0.3, end: 0, delay: 750.ms, curve: Curves.easeOutBack);
@@ -127,11 +167,11 @@ class _SplashScreenState extends State<SplashScreen>
           const SizedBox(height: 8),
           tagline,
           const SizedBox(height: 30),
-          _MiniTask(label: 'Wake up', delayMs: reduce ? 0 : 1050, reduce: reduce),
+          _MiniTask(label: L.of(context).splashWakeUp, delayMs: reduce ? 0 : 1050, reduce: reduce),
           const SizedBox(height: 9),
-          _MiniTask(label: 'Speak your day', delayMs: reduce ? 0 : 1200, reduce: reduce),
+          _MiniTask(label: L.of(context).splashSpeakYourDay, delayMs: reduce ? 0 : 1200, reduce: reduce),
           const SizedBox(height: 9),
-          _MiniTask(label: 'Get it done', delayMs: reduce ? 0 : 1350, reduce: reduce),
+          _MiniTask(label: L.of(context).splashGetItDone, delayMs: reduce ? 0 : 1350, reduce: reduce),
         ],
       ),
     );

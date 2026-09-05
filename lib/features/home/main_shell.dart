@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../widgets/mic_button.dart';
 import '../calendar/calendar_screen.dart';
 import '../settings/settings_screen.dart';
@@ -28,8 +29,20 @@ class _MainShellState extends ConsumerState<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    final l = L.of(context);
     return Scaffold(
-      body: IndexedStack(index: _index, children: _pages),
+      // IndexedStack keeps all four tabs alive so switching is instant and
+      // scroll position survives — but it also leaves their tickers running.
+      // The Home streak flame and the journal emoji repeat forever, so the
+      // raster thread never idled no matter which tab you were on. TickerMode
+      // freezes animations on the three tabs you cannot see.
+      body: IndexedStack(
+        index: _index,
+        children: [
+          for (var i = 0; i < _pages.length; i++)
+            TickerMode(enabled: i == _index, child: _pages[i]),
+        ],
+      ),
       floatingActionButtonLocation:
           FloatingActionButtonLocation.centerDocked,
       floatingActionButton: MicButton(
@@ -43,11 +56,11 @@ class _MainShellState extends ConsumerState<MainShell> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _navItem(0, Icons.home_rounded, 'Home'),
-            _navItem(1, Icons.calendar_month_rounded, 'Calendar'),
+            _navItem(0, Icons.home_rounded, l.navHome),
+            _navItem(1, Icons.calendar_month_rounded, l.navCalendar),
             const SizedBox(width: 48),
-            _navItem(2, Icons.bar_chart_rounded, 'Stats'),
-            _navItem(3, Icons.settings_rounded, 'Settings'),
+            _navItem(2, Icons.bar_chart_rounded, l.navStats),
+            _navItem(3, Icons.settings_rounded, l.navSettings),
           ],
         ),
       ),
