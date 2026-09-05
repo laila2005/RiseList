@@ -286,5 +286,8 @@
   "durationHoursMinutes": "{hours} س {minutes} د",
   "@durationHoursMinutes": { "placeholders": { "hours": { "type": "int" }, "minutes": { "type": "int" } } },
   "dateTimeSeparator": "، ",
-  "@dateTimeSeparator": { "description": "Between a day label and a time; Arabic uses U+060C." }
+  "@dateTimeSeparator": { "description": "Between a day label and a time; Arabic uses U+060C." },
+  "categoryUniversity": "الجامعة",
+  "categoryWork": "العمل",
+  "categoryPersonal": "شخصي"
 }

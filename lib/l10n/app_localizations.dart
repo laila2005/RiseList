@@ -1512,6 +1512,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **', '**
   String get dateTimeSeparator;
+
+  /// No description provided for @categoryUniversity.
+  ///
+  /// In en, this message translates to:
+  /// **'University'**
+  String get categoryUniversity;
+
+  /// No description provided for @categoryWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get categoryWork;
+
+  /// No description provided for @categoryPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal'**
+  String get categoryPersonal;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

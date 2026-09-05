@@ -835,4 +835,13 @@ class LEn extends L {
 
   @override
   String get dateTimeSeparator => ', ';
+
+  @override
+  String get categoryUniversity => 'University';
+
+  @override
+  String get categoryWork => 'Work';
+
+  @override
+  String get categoryPersonal => 'Personal';
 }

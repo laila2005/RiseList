@@ -304,8 +304,12 @@ class _CategoryPicker extends StatelessWidget {
     return PopupMenuButton<String>(
       onSelected: onChanged,
       itemBuilder: (_) =>
-          options.map((o) => PopupMenuItem(value: o, child: Text(o))).toList(),
-      child: _pill(Icons.label_rounded, value, color),
+          options
+              .map((o) => PopupMenuItem(
+                  value: o, child: Text(categoryLabel(o, L.of(context)))))
+              .toList(),
+      child: _pill(
+          Icons.label_rounded, categoryLabel(value, L.of(context)), color),
     );
   }
 }

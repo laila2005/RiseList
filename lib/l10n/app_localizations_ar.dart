@@ -866,4 +866,13 @@ class LAr extends L {
 
   @override
   String get dateTimeSeparator => '، ';
+
+  @override
+  String get categoryUniversity => 'الجامعة';
+
+  @override
+  String get categoryWork => 'العمل';
+
+  @override
+  String get categoryPersonal => 'شخصي';
 }

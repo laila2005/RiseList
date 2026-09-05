@@ -11,6 +11,7 @@ import '../../models/recurrence_rule.dart';
 import 'package:flutter/services.dart';
 import '../../providers/app_providers.dart';
 import '../../models/subtask.dart';
+import '../../widgets/category_chip.dart';
 import '../tasks/task_controller.dart';
 
 class TaskDetailScreen extends ConsumerStatefulWidget {
@@ -181,7 +182,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               prefixIcon: Icon(Icons.label_rounded),
             ),
             items: categoryNames
-                .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                .map((c) => DropdownMenuItem(
+                    value: c, child: Text(categoryLabel(c, L.of(context)))))
                 .toList(),
             onChanged: (v) => setState(() => _category = v ?? _category),
           ),

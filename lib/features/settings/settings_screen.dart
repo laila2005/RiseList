@@ -13,6 +13,7 @@ import '../../services/auth_service.dart';
 import '../../services/firebase_providers.dart';
 import '../../services/firestore_service.dart';
 import '../../services/notification_service.dart';
+import '../../widgets/category_chip.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -188,7 +189,7 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       for (final c in categories)
                         InputChip(
-                          label: Text(c.name),
+                          label: Text(categoryLabel(c.name, l)),
                           avatar: CircleAvatar(
                               backgroundColor: AppColors.fromHex(c.colorHex),
                               radius: 6),

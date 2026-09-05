@@ -1,7 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import '../l10n/app_localizations.dart';
 import '../models/task_category.dart';
+
+/// Categories are stored as English keys — they index the colour map, they go
+/// to the model in the prompt, and they are already in every existing user's
+/// documents — so only the display name is translated. A category the user
+/// typed themselves is shown exactly as they typed it.
+String categoryLabel(String name, L l) => switch (name.toLowerCase()) {
+      'university' => l.categoryUniversity,
+      'work' => l.categoryWork,
+      'personal' => l.categoryPersonal,
+      _ => name,
+    };
 
 /// Resolve a category color from the user's category list (falls back to brand).
 Color colorForCategory(String name, List<TaskCategory> categories) {
@@ -40,7 +52,7 @@ class CategoryChip extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Text(
-            name,
+            categoryLabel(name, L.of(context)),
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
