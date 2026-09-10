@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_list_description">مهام اليوم، علّمها كمكتملة من غير ما تفتح التطبيق</string>
+    <string name="widget_capture_description">ضغطة واحدة للتسجيل وتخطيط يومك</string>
+
+    <string name="widget_my_tasks">مهامي</string>
+    <string name="widget_empty">لا مهام اليوم!</string>
+    <string name="widget_tap_to_plan">اضغط لتخطيط يومك</string>
+</resources>

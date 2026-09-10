@@ -875,4 +875,13 @@ class LAr extends L {
 
   @override
   String get categoryPersonal => 'شخصي';
+
+  @override
+  String get widgetMyTasks => 'مهامي';
+
+  @override
+  String get widgetEmpty => 'لا مهام اليوم!';
+
+  @override
+  String get widgetTapToPlan => 'اضغط لتخطيط يومك';
 }

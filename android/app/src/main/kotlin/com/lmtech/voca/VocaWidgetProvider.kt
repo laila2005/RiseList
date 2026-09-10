@@ -36,6 +36,12 @@ class VocaWidgetProvider : HomeWidgetProvider() {
             views.setTextColor(R.id.widget_text, textColor)
             views.setTextColor(R.id.widget_icon, textColor)
 
+            // Prefer the app's in-app language over the device locale that
+            // the layout's own string resource follows.
+            widgetData.getString("widget_tap_to_plan", null)?.let {
+                views.setTextViewText(R.id.widget_text, it)
+            }
+
             // Intent to open the app with a specific deep link or route
             val intent = Intent(context, MainActivity::class.java).apply {
                 action = Intent.ACTION_VIEW

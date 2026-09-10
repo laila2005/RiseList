@@ -22,7 +22,7 @@
         android:id="@+id/widget_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Tap to plan your day"
+        android:text="@string/widget_tap_to_plan"
         android:textColor="#FFFFFF"
         android:textSize="14sp"
         android:textStyle="bold"

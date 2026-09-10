@@ -13,6 +13,7 @@ import 'package:quick_actions/quick_actions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'l10n/app_localizations.dart';
 import 'core/routing/app_router.dart';
 import 'models/app_settings.dart';
 import 'models/task.dart';
@@ -203,12 +204,29 @@ void _wireHomeWidgetSync(ProviderContainer container) {
       final title = t.title.replaceAll(RegExp(r'[|\n\r]'), ' ');
       sb.writeln('${t.id}|$title|${t.category}|${t.priority}');
     }
-    final payload = sb.toString();
+    // The language is part of what the widget renders, so it belongs in the
+    // dedupe key. Without it, switching to Arabic changed nothing until the
+    // next task edit — the payload was identical, so the sync returned early.
+    final code = _widgetLocale(container);
+    final payload = '$code\n${sb.toString()}';
     if (payload == lastPayload) return; // nothing the widget would render differently
     lastPayload = payload;
 
-    await HomeWidget.saveWidgetData<String>('widget_tasks', payload);
+    await HomeWidget.saveWidgetData<String>('widget_tasks', sb.toString());
+
+    // The widget's own chrome lives in Android string resources, which follow
+    // the *device* locale — so someone with an English phone who set the app
+    // to Arabic saw an Arabic app and an English widget. Send the app's own
+    // strings across and let the provider prefer them. `lookupL` needs no
+    // BuildContext, which is what makes this reachable from here.
+    final l = lookupL(Locale(code));
+    await HomeWidget.saveWidgetData<String>('widget_title', l.widgetMyTasks);
+    await HomeWidget.saveWidgetData<String>('widget_empty', l.widgetEmpty);
+    await HomeWidget.saveWidgetData<String>(
+        'widget_tap_to_plan', l.widgetTapToPlan);
+
     await HomeWidget.updateWidget(name: 'VocaListWidgetProvider');
+    await HomeWidget.updateWidget(name: 'VocaWidgetProvider');
   }
 
   container.listen<AsyncValue<List<Task>>>(tasksProvider, (_, next) {
@@ -217,4 +235,23 @@ void _wireHomeWidgetSync(ProviderContainer container) {
       unawaited(sync(next.value ?? const []));
     });
   });
+
+  // Changing the language changes the widget's text, and nothing else would
+  // have told it: the sync only ran on task changes, so the widget stayed in
+  // the old language until the user next edited a task.
+  container.listen<String?>(
+    settingsProvider.select((s) => s.languageCode),
+    (_, _) => unawaited(
+        sync(container.read(tasksProvider).value ?? const [])),
+  );
 }
+
+/// The language the widget should render in: the user's explicit choice,
+/// falling back to the device locale, and to English for anything we do not
+/// translate.
+String _widgetLocale(ProviderContainer container) =>
+    switch (container.read(settingsProvider).languageCode) {
+      'ar' => 'ar',
+      'en' => 'en',
+      _ => PlatformDispatcher.instance.locale.languageCode == 'ar' ? 'ar' : 'en',
+    };

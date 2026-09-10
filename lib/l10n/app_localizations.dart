@@ -1530,6 +1530,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Personal'**
   String get categoryPersonal;
+
+  /// No description provided for @widgetMyTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'My Tasks'**
+  String get widgetMyTasks;
+
+  /// No description provided for @widgetEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks for today!'**
+  String get widgetEmpty;
+
+  /// No description provided for @widgetTapToPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to plan your day'**
+  String get widgetTapToPlan;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

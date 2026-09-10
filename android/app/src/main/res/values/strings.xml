@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shown under each widget in the launcher's widget picker (API 31+). -->
+    <string name="widget_list_description">Today\'s tasks, tick them off without opening the app</string>
+    <string name="widget_capture_description">One tap to record and plan your day</string>
+
+    <!-- Widget chrome. Overridden at runtime by the app's own language
+         choice (see VocaListWidgetProvider); these are the fallback for
+         before the app has ever synced. -->
+    <string name="widget_my_tasks">My Tasks</string>
+    <string name="widget_empty">No tasks for today!</string>
+    <string name="widget_tap_to_plan">Tap to plan your day</string>
+</resources>

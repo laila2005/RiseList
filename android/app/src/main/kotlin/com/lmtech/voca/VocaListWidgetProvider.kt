@@ -34,6 +34,17 @@ class VocaListWidgetProvider : HomeWidgetProvider() {
             views.setTextColor(R.id.widget_title, textColor)
             views.setTextColor(R.id.widget_empty_text, textColor)
 
+            // The layout's own strings follow the device locale. The app has
+            // its own in-app language setting, which can differ, so prefer
+            // what Dart sent and fall back to the resource when it has not
+            // synced yet (first install, before the first task change).
+            widgetData.getString("widget_title", null)?.let {
+                views.setTextViewText(R.id.widget_title, it)
+            }
+            widgetData.getString("widget_empty", null)?.let {
+                views.setTextViewText(R.id.widget_empty_text, it)
+            }
+
             // Set up RemoteViewsService for ListView
             val intent = Intent(context, VocaWidgetService::class.java).apply {
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)

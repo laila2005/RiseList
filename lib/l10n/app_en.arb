@@ -289,5 +289,8 @@
   "@dateTimeSeparator": { "description": "Between a day label and a time; Arabic uses U+060C." },
   "categoryUniversity": "University",
   "categoryWork": "Work",
-  "categoryPersonal": "Personal"
+  "categoryPersonal": "Personal",
+  "widgetMyTasks": "My Tasks",
+  "widgetEmpty": "No tasks for today!",
+  "widgetTapToPlan": "Tap to plan your day"
 }

@@ -844,4 +844,13 @@ class LEn extends L {
 
   @override
   String get categoryPersonal => 'Personal';
+
+  @override
+  String get widgetMyTasks => 'My Tasks';
+
+  @override
+  String get widgetEmpty => 'No tasks for today!';
+
+  @override
+  String get widgetTapToPlan => 'Tap to plan your day';
 }
