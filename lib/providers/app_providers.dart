@@ -20,7 +20,15 @@ final userProfileProvider = Provider<UserProfile?>((ref) {
   final uid = ref.watch(currentUidProvider);
   final data = ref.watch(userDocProvider).value;
   if (uid == null || data == null) return null;
-  return UserProfile.fromJson(data).copyWith(uid: uid);
+  try {
+    return UserProfile.fromJson(data).copyWith(uid: uid);
+  } catch (_) {
+    // A field of an unexpected type would otherwise put this provider into
+    // an error state, and every screen that watches it throws while building
+    // — the whole app, over one bad value in one document. A profile with
+    // default streaks is a far better outcome than a blank screen.
+    return UserProfile(uid: uid);
+  }
 });
 
 /// Parsed settings, with sensible defaults before the doc loads.

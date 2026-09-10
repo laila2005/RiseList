@@ -15,7 +15,15 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$UserProfile {
 
-@JsonKey(includeFromJson: false, includeToJson: false) String get uid; String get name; String get email;@TimestampConverter() DateTime get createdAt; String get timezone; int get currentStreak; int get longestStreak;@NullableTimestampConverter() DateTime? get lastCompletedDate;
+@JsonKey(includeFromJson: false, includeToJson: false) String get uid; String get name; String get email;// Nullable, and it has to be. Firestore writes this with
+// `FieldValue.serverTimestamp()`, and a pending server timestamp reads
+// back as null in the local snapshot until the server acknowledges the
+// write. With offline persistence on, that snapshot is emitted straight
+// away — so a brand-new user, or any user on a slow connection, hit a
+// `Null is not a subtype of Object` cast here, which put
+// `userProfileProvider` into an error state and threw while building the
+// home screen. A blank app on first launch.
+@NullableTimestampConverter() DateTime? get createdAt; String get timezone; int get currentStreak; int get longestStreak;@NullableTimestampConverter() DateTime? get lastCompletedDate;
 /// Create a copy of UserProfile
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -48,7 +56,7 @@ abstract mixin class $UserProfileCopyWith<$Res>  {
   factory $UserProfileCopyWith(UserProfile value, $Res Function(UserProfile) _then) = _$UserProfileCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(includeFromJson: false, includeToJson: false) String uid, String name, String email,@TimestampConverter() DateTime createdAt, String timezone, int currentStreak, int longestStreak,@NullableTimestampConverter() DateTime? lastCompletedDate
+@JsonKey(includeFromJson: false, includeToJson: false) String uid, String name, String email,@NullableTimestampConverter() DateTime? createdAt, String timezone, int currentStreak, int longestStreak,@NullableTimestampConverter() DateTime? lastCompletedDate
 });
 
 
@@ -65,13 +73,13 @@ class _$UserProfileCopyWithImpl<$Res>
 
 /// Create a copy of UserProfile
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? uid = null,Object? name = null,Object? email = null,Object? createdAt = null,Object? timezone = null,Object? currentStreak = null,Object? longestStreak = null,Object? lastCompletedDate = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? uid = null,Object? name = null,Object? email = null,Object? createdAt = freezed,Object? timezone = null,Object? currentStreak = null,Object? longestStreak = null,Object? lastCompletedDate = freezed,}) {
   return _then(_self.copyWith(
 uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
-as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,timezone: null == timezone ? _self.timezone : timezone // ignore: cast_nullable_to_non_nullable
+as String,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,timezone: null == timezone ? _self.timezone : timezone // ignore: cast_nullable_to_non_nullable
 as String,currentStreak: null == currentStreak ? _self.currentStreak : currentStreak // ignore: cast_nullable_to_non_nullable
 as int,longestStreak: null == longestStreak ? _self.longestStreak : longestStreak // ignore: cast_nullable_to_non_nullable
 as int,lastCompletedDate: freezed == lastCompletedDate ? _self.lastCompletedDate : lastCompletedDate // ignore: cast_nullable_to_non_nullable
@@ -160,7 +168,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(includeFromJson: false, includeToJson: false)  String uid,  String name,  String email, @TimestampConverter()  DateTime createdAt,  String timezone,  int currentStreak,  int longestStreak, @NullableTimestampConverter()  DateTime? lastCompletedDate)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(includeFromJson: false, includeToJson: false)  String uid,  String name,  String email, @NullableTimestampConverter()  DateTime? createdAt,  String timezone,  int currentStreak,  int longestStreak, @NullableTimestampConverter()  DateTime? lastCompletedDate)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _UserProfile() when $default != null:
 return $default(_that.uid,_that.name,_that.email,_that.createdAt,_that.timezone,_that.currentStreak,_that.longestStreak,_that.lastCompletedDate);case _:
@@ -181,7 +189,7 @@ return $default(_that.uid,_that.name,_that.email,_that.createdAt,_that.timezone,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(includeFromJson: false, includeToJson: false)  String uid,  String name,  String email, @TimestampConverter()  DateTime createdAt,  String timezone,  int currentStreak,  int longestStreak, @NullableTimestampConverter()  DateTime? lastCompletedDate)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(includeFromJson: false, includeToJson: false)  String uid,  String name,  String email, @NullableTimestampConverter()  DateTime? createdAt,  String timezone,  int currentStreak,  int longestStreak, @NullableTimestampConverter()  DateTime? lastCompletedDate)  $default,) {final _that = this;
 switch (_that) {
 case _UserProfile():
 return $default(_that.uid,_that.name,_that.email,_that.createdAt,_that.timezone,_that.currentStreak,_that.longestStreak,_that.lastCompletedDate);case _:
@@ -201,7 +209,7 @@ return $default(_that.uid,_that.name,_that.email,_that.createdAt,_that.timezone,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(includeFromJson: false, includeToJson: false)  String uid,  String name,  String email, @TimestampConverter()  DateTime createdAt,  String timezone,  int currentStreak,  int longestStreak, @NullableTimestampConverter()  DateTime? lastCompletedDate)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(includeFromJson: false, includeToJson: false)  String uid,  String name,  String email, @NullableTimestampConverter()  DateTime? createdAt,  String timezone,  int currentStreak,  int longestStreak, @NullableTimestampConverter()  DateTime? lastCompletedDate)?  $default,) {final _that = this;
 switch (_that) {
 case _UserProfile() when $default != null:
 return $default(_that.uid,_that.name,_that.email,_that.createdAt,_that.timezone,_that.currentStreak,_that.longestStreak,_that.lastCompletedDate);case _:
@@ -216,13 +224,21 @@ return $default(_that.uid,_that.name,_that.email,_that.createdAt,_that.timezone,
 @JsonSerializable()
 
 class _UserProfile implements UserProfile {
-  const _UserProfile({@JsonKey(includeFromJson: false, includeToJson: false) this.uid = '', this.name = '', this.email = '', @TimestampConverter() required this.createdAt, this.timezone = 'UTC', this.currentStreak = 0, this.longestStreak = 0, @NullableTimestampConverter() this.lastCompletedDate});
+  const _UserProfile({@JsonKey(includeFromJson: false, includeToJson: false) this.uid = '', this.name = '', this.email = '', @NullableTimestampConverter() this.createdAt, this.timezone = 'UTC', this.currentStreak = 0, this.longestStreak = 0, @NullableTimestampConverter() this.lastCompletedDate});
   factory _UserProfile.fromJson(Map<String, dynamic> json) => _$UserProfileFromJson(json);
 
 @override@JsonKey(includeFromJson: false, includeToJson: false) final  String uid;
 @override@JsonKey() final  String name;
 @override@JsonKey() final  String email;
-@override@TimestampConverter() final  DateTime createdAt;
+// Nullable, and it has to be. Firestore writes this with
+// `FieldValue.serverTimestamp()`, and a pending server timestamp reads
+// back as null in the local snapshot until the server acknowledges the
+// write. With offline persistence on, that snapshot is emitted straight
+// away — so a brand-new user, or any user on a slow connection, hit a
+// `Null is not a subtype of Object` cast here, which put
+// `userProfileProvider` into an error state and threw while building the
+// home screen. A blank app on first launch.
+@override@NullableTimestampConverter() final  DateTime? createdAt;
 @override@JsonKey() final  String timezone;
 @override@JsonKey() final  int currentStreak;
 @override@JsonKey() final  int longestStreak;
@@ -261,7 +277,7 @@ abstract mixin class _$UserProfileCopyWith<$Res> implements $UserProfileCopyWith
   factory _$UserProfileCopyWith(_UserProfile value, $Res Function(_UserProfile) _then) = __$UserProfileCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(includeFromJson: false, includeToJson: false) String uid, String name, String email,@TimestampConverter() DateTime createdAt, String timezone, int currentStreak, int longestStreak,@NullableTimestampConverter() DateTime? lastCompletedDate
+@JsonKey(includeFromJson: false, includeToJson: false) String uid, String name, String email,@NullableTimestampConverter() DateTime? createdAt, String timezone, int currentStreak, int longestStreak,@NullableTimestampConverter() DateTime? lastCompletedDate
 });
 
 
@@ -278,13 +294,13 @@ class __$UserProfileCopyWithImpl<$Res>
 
 /// Create a copy of UserProfile
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? name = null,Object? email = null,Object? createdAt = null,Object? timezone = null,Object? currentStreak = null,Object? longestStreak = null,Object? lastCompletedDate = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? name = null,Object? email = null,Object? createdAt = freezed,Object? timezone = null,Object? currentStreak = null,Object? longestStreak = null,Object? lastCompletedDate = freezed,}) {
   return _then(_UserProfile(
 uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
-as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,timezone: null == timezone ? _self.timezone : timezone // ignore: cast_nullable_to_non_nullable
+as String,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,timezone: null == timezone ? _self.timezone : timezone // ignore: cast_nullable_to_non_nullable
 as String,currentStreak: null == currentStreak ? _self.currentStreak : currentStreak // ignore: cast_nullable_to_non_nullable
 as int,longestStreak: null == longestStreak ? _self.longestStreak : longestStreak // ignore: cast_nullable_to_non_nullable
 as int,lastCompletedDate: freezed == lastCompletedDate ? _self.lastCompletedDate : lastCompletedDate // ignore: cast_nullable_to_non_nullable

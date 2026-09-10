@@ -9,7 +9,7 @@ part of 'user_profile.dart';
 _UserProfile _$UserProfileFromJson(Map<String, dynamic> json) => _UserProfile(
   name: json['name'] as String? ?? '',
   email: json['email'] as String? ?? '',
-  createdAt: const TimestampConverter().fromJson(json['createdAt'] as Object),
+  createdAt: const NullableTimestampConverter().fromJson(json['createdAt']),
   timezone: json['timezone'] as String? ?? 'UTC',
   currentStreak: (json['currentStreak'] as num?)?.toInt() ?? 0,
   longestStreak: (json['longestStreak'] as num?)?.toInt() ?? 0,
@@ -18,15 +18,16 @@ _UserProfile _$UserProfileFromJson(Map<String, dynamic> json) => _UserProfile(
   ),
 );
 
-Map<String, dynamic> _$UserProfileToJson(_UserProfile instance) =>
-    <String, dynamic>{
-      'name': instance.name,
-      'email': instance.email,
-      'createdAt': const TimestampConverter().toJson(instance.createdAt),
-      'timezone': instance.timezone,
-      'currentStreak': instance.currentStreak,
-      'longestStreak': instance.longestStreak,
-      'lastCompletedDate': const NullableTimestampConverter().toJson(
-        instance.lastCompletedDate,
-      ),
-    };
+Map<String, dynamic> _$UserProfileToJson(
+  _UserProfile instance,
+) => <String, dynamic>{
+  'name': instance.name,
+  'email': instance.email,
+  'createdAt': const NullableTimestampConverter().toJson(instance.createdAt),
+  'timezone': instance.timezone,
+  'currentStreak': instance.currentStreak,
+  'longestStreak': instance.longestStreak,
+  'lastCompletedDate': const NullableTimestampConverter().toJson(
+    instance.lastCompletedDate,
+  ),
+};

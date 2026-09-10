@@ -5,6 +5,64 @@ import '../models/task.dart';
 import '../models/task_category.dart';
 import 'firebase_providers.dart';
 
+/// The result of advancing a streak: what to write back.
+class StreakUpdate {
+  const StreakUpdate({required this.current, required this.longest});
+  final int current;
+  final int longest;
+
+  @override
+  bool operator ==(Object other) =>
+      other is StreakUpdate &&
+      other.current == current &&
+      other.longest == longest;
+
+  @override
+  int get hashCode => Object.hash(current, longest);
+
+  @override
+  String toString() => 'StreakUpdate(current: $current, longest: $longest)';
+}
+
+/// Decides the new streak when a task is completed, or null to write nothing.
+///
+/// Pulled out of the Firestore transaction so it can be tested: the rules
+/// here are the ones that decide whether a user keeps a 60-day streak, and
+/// they were previously only reachable through a live database.
+///
+/// [last] and [today] must already be date-only (local midnight).
+StreakUpdate? nextStreak({
+  required int current,
+  required int longest,
+  required DateTime? last,
+  required DateTime today,
+}) {
+  int streak;
+  if (last == null) {
+    streak = 1;
+  } else {
+    final diff = today.difference(last).inDays;
+    if (diff == 0) {
+      return null; // already counted today
+    } else if (diff == 1) {
+      streak = current + 1;
+    } else if (diff < 0) {
+      // The stored date is in the future, which real time cannot produce —
+      // it means the device clock moved forward and back. Falling through to
+      // the reset branch would wipe a long streak because of a clock quirk,
+      // so hold instead: the streak stops growing until the calendar catches
+      // up, which is self-limiting and cannot be exploited upward.
+      return null;
+    } else {
+      streak = 1; // missed a day, reset
+    }
+  }
+  return StreakUpdate(
+    current: streak,
+    longest: streak > longest ? streak : longest,
+  );
+}
+
 /// All Firestore reads/writes for tasks, categories, profile, and streaks.
 class FirestoreService {
   FirestoreService(this._db);
@@ -81,28 +139,18 @@ class FirestoreService {
       final data = snap.data() ?? {};
       final today = _dateOnly(DateTime.now());
       final lastTs = data['lastCompletedDate'] as Timestamp?;
-      final last = lastTs == null ? null : _dateOnly(lastTs.toDate());
 
-      var streak = (data['currentStreak'] as int?) ?? 0;
-      var longest = (data['longestStreak'] as int?) ?? 0;
-
-      if (last == null) {
-        streak = 1;
-      } else {
-        final diff = today.difference(last).inDays;
-        if (diff == 0) {
-          return; // already counted today
-        } else if (diff == 1) {
-          streak += 1;
-        } else {
-          streak = 1; // missed a day, reset
-        }
-      }
-      if (streak > longest) longest = streak;
+      final next = nextStreak(
+        current: (data['currentStreak'] as int?) ?? 0,
+        longest: (data['longestStreak'] as int?) ?? 0,
+        last: lastTs == null ? null : _dateOnly(lastTs.toDate()),
+        today: today,
+      );
+      if (next == null) return; // already counted today
 
       tx.update(ref, {
-        'currentStreak': streak,
-        'longestStreak': longest,
+        'currentStreak': next.current,
+        'longestStreak': next.longest,
         'lastCompletedDate': Timestamp.fromDate(today),
       });
     });

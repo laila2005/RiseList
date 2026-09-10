@@ -14,7 +14,15 @@ abstract class UserProfile with _$UserProfile {
     String uid,
     @Default('') String name,
     @Default('') String email,
-    @TimestampConverter() required DateTime createdAt,
+    // Nullable, and it has to be. Firestore writes this with
+    // `FieldValue.serverTimestamp()`, and a pending server timestamp reads
+    // back as null in the local snapshot until the server acknowledges the
+    // write. With offline persistence on, that snapshot is emitted straight
+    // away — so a brand-new user, or any user on a slow connection, hit a
+    // `Null is not a subtype of Object` cast here, which put
+    // `userProfileProvider` into an error state and threw while building the
+    // home screen. A blank app on first launch.
+    @NullableTimestampConverter() DateTime? createdAt,
     @Default('UTC') String timezone,
     @Default(0) int currentStreak,
     @Default(0) int longestStreak,
