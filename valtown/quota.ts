@@ -312,10 +312,43 @@ export async function readQuota(
   };
 }
 
-/** Housekeeping: idempotency keys are only useful for a few minutes. */
+/**
+ * Housekeeping. Idempotency keys are only useful for a few minutes.
+ *
+ * Quota and spend rows are pruned on the same pass. The published privacy
+ * policy says usage counters are kept "for up to 30 days"; nothing was
+ * deleting them, so that claim was not true. A counter is (uid, day,
+ * seconds) — small, but still keyed to a person, and we have no reason to
+ * hold one past the window we told users about.
+ */
+const RETENTION_DAYS = 30;
+
 export async function sweepIdempotency(): Promise<void> {
+  const cutoff = utcDay(new Date(Date.now() - RETENTION_DAYS * 86_400_000));
+  await sqlite.batch([
+    {
+      sql: "DELETE FROM ai_idem WHERE at_ms < ?",
+      args: [Date.now() - 15 * 60_000],
+    },
+    // `day` is YYYY-MM-DD, so a string comparison is a date comparison.
+    { sql: "DELETE FROM ai_quota WHERE day < ?", args: [cutoff] },
+    { sql: "DELETE FROM ai_spend WHERE day < ?", args: [cutoff] },
+  ]);
+}
+
+/**
+ * Erases every counter belonging to one user. Called when they delete their
+ * account: the client wipes its Firestore documents and its sign-in, but the
+ * quota rows live here, outside Firestore, and would otherwise survive the
+ * deletion the app promises is complete.
+ *
+ * Deliberately not gated on the row existing — a user who never used the
+ * voice feature has nothing to erase, and that is a success, not an error.
+ */
+export async function purgeUser(uid: string): Promise<void> {
+  await ensureSchema();
   await sqlite.execute({
-    sql: "DELETE FROM ai_idem WHERE at_ms < ?",
-    args: [Date.now() - 15 * 60_000],
+    sql: "DELETE FROM ai_quota WHERE uid = ?",
+    args: [uid],
   });
 }

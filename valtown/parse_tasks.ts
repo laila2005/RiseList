@@ -11,6 +11,7 @@
 // Routes:
 //   POST /          parse audio or text into tasks, or reschedule
 //   POST /quota     read the caller's remaining allowance (for the in-app meter)
+//   POST /purge     erase the caller's usage counters (account deletion)
 
 import { AuthError, verifyFirebaseIdToken } from "./auth.ts";
 import {
@@ -24,6 +25,7 @@ import {
   reserve,
   safeLocalDay,
   settle,
+  purgeUser,
   sweepIdempotency,
   type Tier,
 } from "./quota.ts";
@@ -114,6 +116,16 @@ export default async function (req: Request): Promise<Response> {
   if (url.pathname.endsWith("/quota")) {
     const q = await readQuota(user.uid, safeLocalDay(body.localDay), tier);
     return json(q);
+  }
+
+  // --- account deletion -----------------------------------------------------
+  // The app deletes the user's Firestore documents and their sign-in itself,
+  // but their usage counters live in this val's SQLite, outside Firestore, and
+  // would survive an account deletion we tell users is complete. The uid comes
+  // from the verified token, so a caller can only ever erase their own rows.
+  if (url.pathname.endsWith("/purge")) {
+    await purgeUser(user.uid);
+    return json({ ok: true });
   }
 
   if (await isKilled()) {

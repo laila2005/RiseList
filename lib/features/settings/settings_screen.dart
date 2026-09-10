@@ -342,6 +342,13 @@ class SettingsScreen extends ConsumerWidget {
     try {
       // Delete the user's data first (satisfies the data-deletion requirement),
       // then remove the auth account.
+      //
+      // The usage counters are not in Firestore — they live in the backend's
+      // SQLite — so they need their own call, and it has to happen while the
+      // account can still mint an ID token. It is best effort: if it fails,
+      // the deletion still proceeds and the server's 30-day retention sweep
+      // clears the rows.
+      await purgeServerUsageCounters(ref.read(firebaseAuthProvider).currentUser);
       await ref.read(firestoreServiceProvider).deleteAllUserData(uid);
       await ref.read(authServiceProvider).deleteAccount();
       // Deleting the auth user signs them out; router redirects to /auth.

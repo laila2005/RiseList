@@ -32,6 +32,64 @@ app free to run for everyone.
 
 Start every morning in control. Rise. Speak. Done.
 
+## Arabic listing (ar) — required, this is the primary market
+
+Play stores a separate title, short description and full description per language. Egypt's
+default store language is Arabic, so for most of the target audience **this is the listing
+they actually see** — the English one below is the fallback.
+
+Two notes before pasting:
+- Character limits count Arabic characters the same as Latin ones, so these fit.
+- Do not machine-translate the English. The English copy leans on "brain-dump" and
+  "Rise. Speak. Done.", neither of which survives translation; the Arabic below is written
+  to work in Arabic.
+
+### App title (max 30 chars)
+`RiseList: مهامك بصوتك`
+
+### Short description (max 80 chars)
+`احكي يومك، وخلي RiseList يحوّله لقائمة مهام مرتبة ومجدولة.`
+
+### Full description (max 4000 chars)
+```
+اصحى، احكي يومك، وسيب الترتيب علينا.
+
+RiseList تطبيق مهام بالصوت للطلبة والمشغولين. بدل ما تكتب، اتكلم عادي — «أخلّص التقرير
+قبل ٥، الجيم ٦، أكلّم ماما بالليل» — ويحوّل RiseList كلامك في ثوانٍ لقائمة مهام مرتبة
+بالأولوية والمواعيد.
+
+ليه RiseList؟
+• 🎤 اتكلم بدل ما تكتب — كلامك الصبح يبقى خطة يوم منظمة
+• 🌍 بالعربي أو بالإنجليزي أو الاتنين مع بعض — بيتعرّف على اللغة لوحده
+• 🧠 فهم ذكي — يحدد المواعيد والمدة والأولوية والتصنيف بدالك
+• ✅ قسّم المهمة الكبيرة لخطوات صغيرة بضغطة واحدة
+• 🔁 مهام متكررة — يومية وأسبوعية
+• 🔔 ملخّص الصباح وتنبيهات قبل كل مهمة عشان مايفوتكش حاجة
+• 🔥 سلاسل الإنجاز ومتابعة تقدمك تخليك مستمر
+• 🧘 وضع التركيز — مؤقّت هادي يساعدك تخلّص فعلاً
+• 📅 يوميات وملخّص أسبوعي تشوف فيهم إنجازك
+• 🏠 ويدجت على الشاشة الرئيسية — سجّل أو راجع مهامك من غير ما تفتح التطبيق
+• ☁️ مزامنة بين أجهزتك، وبيشتغل من غير إنترنت
+
+التطبيق مجاني بالكامل. كل المزايا متاحة — من غير اشتراك ومن غير حاجة مقفولة.
+التخطيط بالصوت له حد يومي (١٠ دقايق تسجيل)، وده اللي بيخلّي التطبيق مجاني للجميع.
+
+ابدأ يومك وأنت متحكم فيه.
+```
+
+### Screenshot captions (ar)
+1. «يومك مرتّب»
+2. «اتكلم وبس — عربي، إنجليزي، أو الاتنين»
+3. «الذكاء الاصطناعي يحوّل كلامك لمهام مجدولة»
+4. «قسّم المهام الكبيرة بضغطة»
+5. «وضع التركيز»
+6. «شوف تقدمك»
+7. «خطّط من شاشتك الرئيسية»
+
+### Tags / keywords (ar)
+مهام بالصوت، قائمة مهام، منظم يومي، تخطيط اليوم، مذكرات صوتية، تنظيم الوقت، مهام الطلبة،
+جدول يومي، ذكاء اصطناعي
+
 ## Category
 Productivity
 
@@ -70,9 +128,10 @@ Everyone (questionnaire: no violence, no user-to-user sharing, etc.).
 ## Required URLs
 - Privacy policy: https://rise-list.vercel.app/privacy.html  (docs/landing/privacy.html)
 - Terms of service: https://rise-list.vercel.app/terms.html  (docs/landing/terms.html)
-- Account deletion (required by Play for apps with accounts — must be reachable
-  without installing the app): host a page describing Settings → Delete account,
-  plus the support email as a fallback.
+- Account deletion: https://rise-list.vercel.app/delete-account.html  (docs/landing/delete-account.html)
+  Required by Play for any app with accounts, and it must be reachable *without*
+  installing the app. The page covers both routes (in-app and by email), what is
+  deleted, when, and how guest accounts differ.
 - Support email: support@lm-tech-solutions.com
 
 NOTE: Play requires a stable, publicly reachable privacy URL. Do not use a
@@ -80,4 +139,16 @@ claude.ai artifact link — it is not a durable hosting location.
 
 ## Build to upload
 Android App Bundle (.aab), signed with Play App Signing:
-`flutter build appbundle --release`  → build/app/outputs/bundle/release/app-release.aab
+
+```
+flutter build appbundle --release --dart-define-from-file=config/prod.json
+```
+
+→ `build/app/outputs/bundle/release/app-release.aab` (~50 MB; Play splits it per ABI,
+so the actual download is ~20 MB).
+
+**The `--dart-define-from-file` is not optional.** `AppConfig.aiEndpoint` has no default —
+that is what keeps the endpoint out of the repo — so a bundle built without it ships with
+AI planning silently disabled. `AppConfig.isAiConfigured` returns false and every AI entry
+point degrades to a "not configured" message. There is no build error; you would only find
+out from reviews.

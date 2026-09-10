@@ -1,0 +1,90 @@
+<style>
+  :root{
+    --indigo:#6C5CE7;--pink:#FD79A8;--ink:#201a36;--muted:#5f596f;
+    --cream:#FDF7F4;--line:rgba(32,26,54,.12);
+    --sans:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  .pp{font-family:var(--sans);color:var(--ink);background:var(--cream);line-height:1.7;
+    -webkit-font-smoothing:antialiased}
+  .pp .top{background:linear-gradient(150deg,#120f2e,var(--indigo) 65%,var(--pink));color:#fff;padding:54px 0 40px}
+  .pp .wrap{max-width:760px;margin:0 auto;padding:0 26px}
+  .pp .brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:18px;margin-bottom:26px}
+  .pp .brand img{width:36px;height:36px;border-radius:9px;object-fit:cover}
+  .pp h1{font-size:34px;letter-spacing:-.02em;line-height:1.1}
+  .pp .meta{color:rgba(255,255,255,.82);font-size:14px;margin-top:10px}
+  .pp .body{padding:44px 0 70px}
+  .pp h2{font-size:20px;letter-spacing:-.01em;margin:32px 0 10px;color:var(--ink)}
+  .pp p,.pp li{color:var(--muted);font-size:16px;max-width:66ch}
+  .pp ul,.pp ol{margin:8px 0 0 22px}.pp li{margin:6px 0}
+  .pp strong{color:var(--ink)}
+  .pp a{color:var(--indigo);text-decoration:none}.pp a:hover{text-decoration:underline}
+  .pp .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:18px 0;max-width:66ch}
+  .pp .card h3{font-size:17px;margin-bottom:6px}
+  .pp table{border-collapse:collapse;margin:12px 0;max-width:66ch;width:100%}
+  .pp th,.pp td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);font-size:15px;color:var(--muted);vertical-align:top}
+  .pp th{color:var(--ink);font-weight:700}
+  .pp .foot{border-top:1px solid var(--line);margin-top:40px;padding-top:22px;font-size:14px;color:var(--muted)}
+</style>
+<div class="pp">
+  <div class="top">
+    <div class="wrap">
+      <div class="brand"><img src="riselist_icon.svg" alt="RiseList"/> RiseList</div>
+      <h1>Delete your account and data</h1>
+      <div class="meta">Last updated 10 September 2026 · LM Smart Solutions</div>
+    </div>
+  </div>
+  <div class="wrap body">
+    <p>You can delete your RiseList account and everything stored with it at any time, and
+    you do not need our permission to do it. There are two ways.</p>
+
+    <div class="card">
+      <h3>1. In the app — immediate</h3>
+      <ol>
+        <li>Open RiseList.</li>
+        <li>Go to <strong>Settings</strong> (the gear in the bottom bar).</li>
+        <li>Scroll to <strong>Delete account</strong> and confirm.</li>
+      </ol>
+      <p>Your tasks, categories, settings, streaks and usage counters are removed and your
+      sign-in is deleted. This happens straight away and cannot be undone.</p>
+    </div>
+
+    <div class="card">
+      <h3>2. By email — if you no longer have the app installed</h3>
+      <p>Email <a href="mailto:support@lm-tech-solutions.com?subject=Delete%20my%20RiseList%20account">support@lm-tech-solutions.com</a>
+      from the address you signed up with, with the subject <em>Delete my RiseList account</em>.
+      We will confirm and delete within <strong>30 days</strong>, usually much sooner.</p>
+      <p>If you used RiseList as a <strong>guest</strong>, there is no email attached to the
+      account and we have no way to identify it — see below.</p>
+    </div>
+
+    <h2>What is deleted, and when</h2>
+    <table>
+      <tr><th>Data</th><th>What happens</th></tr>
+      <tr><td>Tasks, subtasks, notes, categories, schedules</td><td>Deleted immediately</td></tr>
+      <tr><td>Settings, streaks, progress history</td><td>Deleted immediately</td></tr>
+      <tr><td>Your account and sign-in</td><td>Deleted immediately</td></tr>
+      <tr><td>Daily usage counters (seconds of audio)</td><td>Erased with the account; a retention sweep clears any that remain within 30 days. They hold no task content.</td></tr>
+      <tr><td>Crash diagnostics (Firebase Crashlytics)</td><td>Retained up to 90 days; not linked to your tasks or recordings</td></tr>
+      <tr><td>Voice recordings</td><td>Never stored on our servers — the clip is used to generate your tasks and discarded. See the <a href="privacy.html">Privacy Policy</a> for what the AI provider may do with it.</td></tr>
+      <tr><td>Backups</td><td>Purged on the normal backup rotation, within 30 days</td></tr>
+    </table>
+
+    <h2>Guest accounts</h2>
+    <p>A guest account is tied to the app installation and has no email address, so we cannot
+    look it up for you. To delete it, use <strong>Settings → Delete account</strong> in the
+    app. Uninstalling the app or clearing its data also leaves the account permanently
+    unreachable — but that is abandonment rather than deletion, so please use the in-app
+    option if you want the data actually removed.</p>
+
+    <h2>Deleting without deleting your account</h2>
+    <p>You can remove individual tasks at any time: press and hold a task, then tap the
+    delete icon that appears. If you want your whole task history cleared but your account
+    kept, email us and say so.</p>
+
+    <div class="foot">
+      Questions? <a href="mailto:support@lm-tech-solutions.com">support@lm-tech-solutions.com</a><br>
+      © 2026 LM Smart Solutions · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="index.html">Back to RiseList</a>
+    </div>
+  </div></div>
+</div>

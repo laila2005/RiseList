@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -96,3 +97,34 @@ final aiQuotaProvider = FutureProvider<AiQuota>((ref) async {
     return fallback;
   }
 });
+
+/// Erases the caller's usage counters on the server, for account deletion.
+///
+/// The counters live in the backend's own SQLite rather than Firestore, so
+/// `deleteAllUserData` cannot reach them and an account deletion would
+/// otherwise leave rows keyed to the user behind.
+///
+/// Best effort by design: it returns false rather than throwing. Deleting the
+/// account is the thing the user actually asked for, and a network failure
+/// here must not abort it — the server's 30-day retention sweep removes the
+/// rows regardless, which is the window the privacy policy commits to.
+Future<bool> purgeServerUsageCounters(User? user) async {
+  if (user == null || !AppConfig.isAiConfigured) return false;
+  try {
+    final token = await user.getIdToken();
+    if (token == null) return false;
+    final resp = await http
+        .post(
+          Uri.parse('${AppConfig.aiEndpoint}/purge'),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+          body: '{}',
+        )
+        .timeout(const Duration(seconds: 10));
+    return resp.statusCode == 200;
+  } catch (_) {
+    return false;
+  }
+}
