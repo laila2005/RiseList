@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:home_widget/home_widget.dart';
@@ -21,6 +22,18 @@ import 'services/notification_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Poppins is bundled as an asset now rather than fetched by `google_fonts`,
+  // which used to register this for us. The SIL Open Font License requires
+  // the licence travel with the font, so it goes in the app's own licence
+  // page (Settings -> About -> Licenses). The callback is lazy: the file is
+  // only read if someone opens that page.
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(
+      const ['Poppins'],
+      await rootBundle.loadString('assets/fonts/OFL.txt'),
+    );
+  });
 
   // Only Firebase has to be ready before the first frame — the router's auth
   // redirect depends on it. Everything else used to be awaited here too,
