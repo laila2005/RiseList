@@ -173,6 +173,25 @@ const Map<String, ({int hour, int until})> _partsOfDay = {
   'مساء': (hour: 20, until: 24),
 };
 
+/// "After that" — a time relative to the PREVIOUS task, not to the clock.
+///
+/// Extremely common in a spoken brain-dump: "وبعدها أروح الدكتور", "بعدين
+/// أذاكر". None of these can resolve on their own, and returning null for them
+/// was leaving a third of a real recording unscheduled. Resolution needs the
+/// task before it, which the caller threads in.
+final RegExp _sequential = RegExp(
+  r'^بعدها$|^بعدين$|^بعد كده$|^بعد ذلك$|^بعديها$|'
+  r'^after that$|^afterwards$|^then$|^after$',
+);
+
+/// "بعد [something we could not parse]" — "بعد المحاضرة", "بعد الشغل". The
+/// noun is an event we know nothing about, but in a spoken list it is almost
+/// always the task just mentioned, so it chains the same way.
+final RegExp _afterSomething = RegExp(r'^بعد \S+$|^after the \S+$');
+
+/// Gap inserted after the previous task when a phrase only says "after it".
+const Duration _sequentialGap = Duration(hours: 1);
+
 /// Words that mean "the coming one", used with weekdays and cycles.
 final RegExp _nextMarker = RegExp(r'الجاي|الجايه|القادم|القادمه|اللي جاي');
 
@@ -205,7 +224,7 @@ const Map<String, ({int hour, int until})> _englishParts = {
 /// *previous* one, which for a planning app means a task silently lands in the
 /// past; that is a bug worth not inheriting. A bare clock time that has already
 /// passed today moves to tomorrow for the same reason.
-ResolvedWhen? resolveArabicWhen(String? raw, {DateTime? now}) {
+ResolvedWhen? resolveArabicWhen(String? raw, {DateTime? now, DateTime? after}) {
   if (raw == null) return null;
   final text = normalizeArabic(raw);
   if (text.isEmpty) return null;
@@ -226,7 +245,20 @@ ResolvedWhen? resolveArabicWhen(String? raw, {DateTime? now}) {
   final dayOffset = _findDayOffset(text, current);
   final timeOfDay = _findTimeOfDay(text);
 
-  if (dayOffset == null && timeOfDay == null) return null;
+  if (dayOffset == null && timeOfDay == null) {
+    // Nothing absolute in the phrase. If it only says "after that" — and we
+    // know what "that" was — chain off the previous task. Checked last so
+    // "بعد بكرة" and "بعد ساعتين", which are absolute, are matched first.
+    if (after != null &&
+        (_sequential.hasMatch(text) || _afterSomething.hasMatch(text))) {
+      return ResolvedWhen(
+        start: after.add(_sequentialGap),
+        hasExplicitTime: true,
+        hasExplicitDate: false,
+      );
+    }
+    return null;
+  }
 
   final today = DateTime(current.year, current.month, current.day);
 
@@ -241,6 +273,14 @@ ResolvedWhen? resolveArabicWhen(String? raw, {DateTime? now}) {
   var candidate = today
       .add(Duration(days: dayOffset ?? 0))
       .add(Duration(hours: timeOfDay.hour, minutes: timeOfDay.minute));
+
+  // "بعد المغرب" is after maghrib, not at it. Only nudge a part-of-day
+  // default — a stated clock time ("بعد الساعة ٦") already means what it says.
+  // NB: a `` word boundary is useless here — Dart's `\w` is ASCII-only, so
+  // it never matches around Arabic. Plain containment is what works.
+  if (timeOfDay.until != null && text.contains('بعد ')) {
+    candidate = candidate.add(const Duration(hours: 1));
+  }
 
   // No day was named and the time has already gone: they mean tomorrow —
   // unless it came from a part of day we are still inside. "بالليل" said at

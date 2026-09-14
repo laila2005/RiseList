@@ -1548,6 +1548,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Tap to plan your day'**
   String get widgetTapToPlan;
+
+  /// No description provided for @settingsSpokenSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak a summary'**
+  String get settingsSpokenSummary;
+
+  /// No description provided for @settingsSpokenSummarySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the plan aloud when it\'s ready'**
+  String get settingsSpokenSummarySub;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

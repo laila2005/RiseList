@@ -884,4 +884,10 @@ class LAr extends L {
 
   @override
   String get widgetTapToPlan => 'اضغط لتخطيط يومك';
+
+  @override
+  String get settingsSpokenSummary => 'نطق الملخّص';
+
+  @override
+  String get settingsSpokenSummarySub => 'اقرأ الخطة بصوت عالٍ لما تكون جاهزة';
 }

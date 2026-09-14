@@ -47,6 +47,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
   Future<void> _speakSummary() async {
     if (_drafts.isEmpty) return;
+    if (!ref.read(settingsProvider).spokenSummaryEnabled) return;
     final text = L.of(context).reviewSpoken(_drafts.length);
     // The summary is spoken in whatever language the UI is in; an Arabic
     // sentence read by an en-US voice is unintelligible.
@@ -81,13 +82,15 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     }
     setState(() => _saving = true);
     final now = DateTime.now();
+    // Resolved as a list, not one by one: "بعدها" chains off the task before it.
+    final times = resolveDraftTimes(_drafts, now: now);
     final tasks = <Task>[];
     for (var i = 0; i < _drafts.length; i++) {
       final d = _drafts[i];
       // The model no longer calculates dates. It returns the words the user
       // said and this resolves them locally, which is also what finally routes
       // a deadline ("قبل ٥") to `dueDate` instead of filing it as a start time.
-      final when = d.resolvedWhen(now: now);
+      final when = times[i];
       tasks.add(Task(
         title: d.title,
         notes: d.notes,
@@ -119,6 +122,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider).value ?? const [];
+    // Resolved here rather than per card: a card cannot see the task before it,
+    // and "بعدها" needs exactly that.
+    final times = resolveDraftTimes(_drafts);
     return Scaffold(
       appBar: AppBar(
         title: Text(L.of(context).reviewTitle),
@@ -165,6 +171,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                         padding: const EdgeInsets.only(bottom: 10),
                         child: _DraftCard(
                           draft: d,
+                          resolvedAt: times[i].scheduledStart ?? times[i].dueDate,
                           color: colorForCategory(
                               d.category, List.castFrom(categories)),
                           categoryNames: categories.isEmpty
@@ -206,6 +213,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 class _DraftCard extends StatelessWidget {
   const _DraftCard({
     required this.draft,
+    required this.resolvedAt,
     required this.color,
     required this.categoryNames,
     required this.onChanged,
@@ -213,6 +221,10 @@ class _DraftCard extends StatelessWidget {
   });
 
   final ParsedTaskDraft draft;
+
+  /// The instant this draft resolves to, computed by the parent because a
+  /// chained "بعدها" depends on the task before it.
+  final DateTime? resolvedAt;
   final Color color;
   final List<String> categoryNames;
   final ValueChanged<ParsedTaskDraft> onChanged;
@@ -278,8 +290,7 @@ class _DraftCard extends StatelessWidget {
                   // Shows the locally-resolved time, not the raw phrase — the
                   // user needs to see the actual instant to be able to correct
                   // it, which is the entire point of this screen.
-                  value: draft.resolvedWhen().scheduledStart ??
-                      draft.resolvedWhen().dueDate,
+                  value: resolvedAt,
                   // Editing it by hand overrides the spoken phrase outright:
                   // clearing rawWhen stops the resolver from putting the old
                   // value back on the next rebuild.

@@ -292,5 +292,7 @@
   "categoryPersonal": "شخصي",
   "widgetMyTasks": "مهامي",
   "widgetEmpty": "لا مهام اليوم!",
-  "widgetTapToPlan": "اضغط لتخطيط يومك"
+  "widgetTapToPlan": "اضغط لتخطيط يومك",
+  "settingsSpokenSummary": "نطق الملخّص",
+  "settingsSpokenSummarySub": "اقرأ الخطة بصوت عالٍ لما تكون جاهزة"
 }

@@ -292,5 +292,7 @@
   "categoryPersonal": "Personal",
   "widgetMyTasks": "My Tasks",
   "widgetEmpty": "No tasks for today!",
-  "widgetTapToPlan": "Tap to plan your day"
+  "widgetTapToPlan": "Tap to plan your day",
+  "settingsSpokenSummary": "Speak a summary",
+  "settingsSpokenSummarySub": "Read the plan aloud when it's ready"
 }

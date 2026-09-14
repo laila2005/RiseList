@@ -172,6 +172,14 @@ class SettingsScreen extends ConsumerWidget {
                   onChanged: (v) =>
                       _save(context, ref, settings.copyWith(motivationEnabled: v)),
                 ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.record_voice_over_rounded),
+                  title: Text(l.settingsSpokenSummary),
+                  subtitle: Text(l.settingsSpokenSummarySub),
+                  value: settings.spokenSummaryEnabled,
+                  onChanged: (v) => _save(
+                      context, ref, settings.copyWith(spokenSummaryEnabled: v)),
+                ),
               ],
             ),
           ),

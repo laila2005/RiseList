@@ -853,4 +853,10 @@ class LEn extends L {
 
   @override
   String get widgetTapToPlan => 'Tap to plan your day';
+
+  @override
+  String get settingsSpokenSummary => 'Speak a summary';
+
+  @override
+  String get settingsSpokenSummarySub => 'Read the plan aloud when it\'s ready';
 }

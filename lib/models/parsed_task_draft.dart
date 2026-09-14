@@ -76,10 +76,12 @@ abstract class ParsedTaskDraft with _$ParsedTaskDraft {
   /// works against either version of the parser.
   ({DateTime? scheduledStart, DateTime? dueDate}) resolvedWhen({
     DateTime? now,
+    DateTime? previous,
   }) {
     final raw = rawWhen?.trim();
     if (raw != null && raw.isNotEmpty && kind != WhenKind.none) {
-      final resolved = resolveArabicWhen(raw, now: now)?.start;
+      final resolved =
+          resolveArabicWhen(raw, now: now, after: previous)?.start;
       if (resolved != null) {
         return kind == WhenKind.deadline
             ? (scheduledStart: null, dueDate: resolved)
@@ -91,4 +93,28 @@ abstract class ParsedTaskDraft with _$ParsedTaskDraft {
     }
     return (scheduledStart: scheduledStartDate, dueDate: null);
   }
+}
+
+/// Resolves a whole list in order, so "بعدها" can chain off the task before it.
+///
+/// A spoken brain-dump is a sequence — "أخلص الـ report قبل ٣، وبعدها أروح
+/// الدكتور" — and roughly a third of the time expressions in a real recording
+/// are relative to the previous item rather than to the clock. Resolving each
+/// draft in isolation left all of those unscheduled.
+///
+/// Returns one entry per draft, in the same order.
+List<({DateTime? scheduledStart, DateTime? dueDate})> resolveDraftTimes(
+  List<ParsedTaskDraft> drafts, {
+  DateTime? now,
+}) {
+  final out = <({DateTime? scheduledStart, DateTime? dueDate})>[];
+  DateTime? previous;
+  for (final d in drafts) {
+    final w = d.resolvedWhen(now: now, previous: previous);
+    out.add(w);
+    // Chain from whatever this task resolved to; an unscheduled task does not
+    // break the chain, it just leaves the anchor where it was.
+    previous = w.scheduledStart ?? w.dueDate ?? previous;
+  }
+  return out;
 }
