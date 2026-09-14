@@ -11,6 +11,11 @@
 
   Same glass caveat as the capture widget: the wallpaper behind a widget
   cannot be blurred, so the fill approximates it.
+
+  The binding holes, margin rule and ruled lines are ImageViews rather than
+  plain <View>s, and the gutter's spacers are too. RemoteViews inflates
+  against an allowlist of @RemoteView classes and `android.view.View` is not
+  on it — one <View> here and the entire widget fails to inflate.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
@@ -35,56 +40,56 @@
         android:paddingBottom="12dp"
         android:background="@drawable/widget_gutter">
 
-            <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
-            <View
+            <ImageView android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+            <ImageView
                 android:layout_width="9dp"
                 android:layout_height="9dp"
                 android:background="@drawable/widget_spiral_hole" />
-            <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
-            <View
+            <ImageView android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+            <ImageView
                 android:layout_width="9dp"
                 android:layout_height="9dp"
                 android:background="@drawable/widget_spiral_hole" />
-            <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
-            <View
+            <ImageView android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+            <ImageView
                 android:layout_width="9dp"
                 android:layout_height="9dp"
                 android:background="@drawable/widget_spiral_hole" />
-            <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
-            <View
+            <ImageView android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+            <ImageView
                 android:layout_width="9dp"
                 android:layout_height="9dp"
                 android:background="@drawable/widget_spiral_hole" />
-            <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
-            <View
+            <ImageView android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+            <ImageView
                 android:layout_width="9dp"
                 android:layout_height="9dp"
                 android:background="@drawable/widget_spiral_hole" />
-            <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
-            <View
+            <ImageView android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+            <ImageView
                 android:layout_width="9dp"
                 android:layout_height="9dp"
                 android:background="@drawable/widget_spiral_hole" />
-            <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
-            <View
+            <ImageView android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+            <ImageView
                 android:layout_width="9dp"
                 android:layout_height="9dp"
                 android:background="@drawable/widget_spiral_hole" />
-            <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
-            <View
+            <ImageView android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+            <ImageView
                 android:layout_width="9dp"
                 android:layout_height="9dp"
                 android:background="@drawable/widget_spiral_hole" />
-            <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
-            <View
+            <ImageView android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+            <ImageView
                 android:layout_width="9dp"
                 android:layout_height="9dp"
                 android:background="@drawable/widget_spiral_hole" />
-            <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+            <ImageView android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
     </LinearLayout>
 
     <!-- The red margin rule, 36dp in from the card edge. -->
-    <View
+    <ImageView
         android:layout_width="1dp"
         android:layout_height="match_parent"
         android:layout_marginStart="36dp"
@@ -144,7 +149,7 @@
             android:maxLines="1"
             android:ellipsize="end" />
 
-        <View
+        <ImageView
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginBottom="2dp"

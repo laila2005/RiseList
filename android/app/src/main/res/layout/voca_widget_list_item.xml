@@ -6,6 +6,9 @@
   registration with the text at any row height. It starts 8dp before the text
   column, which puts it just to the right of the red margin rule — the same
   relationship the design has.
+
+  It is an ImageView, not a <View>: RemoteViews will not inflate
+  `android.view.View` at all.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/item_root"
@@ -40,7 +43,7 @@
             android:ellipsize="end" />
     </LinearLayout>
 
-    <View
+    <ImageView
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="@drawable/widget_rule_line" />

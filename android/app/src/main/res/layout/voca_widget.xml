@@ -12,6 +12,14 @@
   opacity settings can tint it (setColorFilter is remotable from API 16;
   setBackgroundTintList would need API 31 and minSdk here is 23). The rim is a
   separate layer above it so a tint cannot flatten it into the fill.
+
+  Every decorative element here — the waveform bars, the three dots, the
+  divider — is an ImageView carrying a background rather than a plain <View>.
+  That is not style: RemoteViews inflates against an allowlist of classes
+  annotated @RemoteView, and `android.view.View` is not on it. A single
+  <View> anywhere in this file makes the whole widget fail to inflate and the
+  launcher shows "An error occurred when loading widget" with nothing in
+  logcat that names the cause.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
@@ -41,8 +49,8 @@
         android:gravity="center_horizontal"
         android:paddingStart="14dp"
         android:paddingEnd="14dp"
-        android:paddingTop="14dp"
-        android:paddingBottom="14dp">
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp">
 
         <TextView
             android:id="@+id/widget_wordmark"
@@ -54,51 +62,51 @@
             android:textAllCaps="true"
             android:letterSpacing="0.2"
             android:textColor="#A6A08CFF"
-            android:layout_marginBottom="10dp" />
+            android:layout_marginBottom="6dp" />
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginBottom="10dp">
+            android:layout_marginBottom="6dp">
 
             <ImageView
-                android:layout_width="34dp"
-                android:layout_height="42dp"
+                android:layout_width="24dp"
+                android:layout_height="29dp"
                 android:src="@drawable/ic_widget_mic"
                 android:contentDescription="@null" />
 
-            <View
+            <ImageView
                 android:layout_width="4dp"
                 android:layout_height="4dp"
                 android:layout_marginStart="11dp"
                 android:background="@drawable/widget_dot_bright" />
 
-            <View
+            <ImageView
                 android:layout_width="4dp"
                 android:layout_height="4dp"
                 android:layout_marginStart="5dp"
                 android:background="@drawable/widget_dot_mid" />
 
-            <View
+            <ImageView
                 android:layout_width="4dp"
                 android:layout_height="4dp"
                 android:layout_marginStart="5dp"
                 android:background="@drawable/widget_dot_dim" />
 
             <ImageView
-                android:layout_width="32dp"
-                android:layout_height="39dp"
+                android:layout_width="22dp"
+                android:layout_height="27dp"
                 android:layout_marginStart="11dp"
                 android:src="@drawable/ic_widget_checklist"
                 android:contentDescription="@null" />
         </LinearLayout>
 
-        <View
+        <ImageView
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:layout_marginBottom="10dp"
+            android:layout_marginBottom="6dp"
             android:background="@drawable/widget_divider" />
 
         <TextView
@@ -106,107 +114,107 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/widget_capture_title"
-            android:textSize="13sp"
+            android:textSize="12sp"
             android:textStyle="bold"
             android:textColor="#E6FFFFFF"
             android:gravity="center"
             android:maxLines="2"
             android:ellipsize="end"
-            android:layout_marginBottom="9dp" />
+            android:layout_marginBottom="6dp" />
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="center"
-            android:layout_marginBottom="9dp">
+            android:gravity="bottom"
+            android:layout_marginBottom="6dp">
 
-        <View
+        <ImageView
             android:layout_width="3dp"
-            android:layout_height="10dp"
+            android:layout_height="8dp"
             android:background="@drawable/widget_bar_idle" />
 
-        <View
+        <ImageView
             android:layout_width="3dp"
-            android:layout_height="16dp"
+            android:layout_height="13dp"
             android:layout_marginStart="2dp"
             android:background="@drawable/widget_bar_idle" />
 
-        <View
+        <ImageView
+            android:layout_width="3dp"
+            android:layout_height="10dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_bar_idle" />
+
+        <ImageView
+            android:layout_width="3dp"
+            android:layout_height="18dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_bar_idle" />
+
+        <ImageView
             android:layout_width="3dp"
             android:layout_height="12dp"
             android:layout_marginStart="2dp"
             android:background="@drawable/widget_bar_idle" />
 
-        <View
+        <ImageView
             android:layout_width="3dp"
-            android:layout_height="22dp"
+            android:layout_height="21dp"
             android:layout_marginStart="2dp"
             android:background="@drawable/widget_bar_idle" />
 
-        <View
+        <ImageView
             android:layout_width="3dp"
-            android:layout_height="15dp"
+            android:layout_height="9dp"
             android:layout_marginStart="2dp"
-            android:background="@drawable/widget_bar_idle" />
+            android:background="@drawable/widget_bar_active" />
 
-        <View
+        <ImageView
             android:layout_width="3dp"
-            android:layout_height="26dp"
+            android:layout_height="16dp"
             android:layout_marginStart="2dp"
-            android:background="@drawable/widget_bar_idle" />
+            android:background="@drawable/widget_bar_active" />
 
-        <View
+        <ImageView
             android:layout_width="3dp"
             android:layout_height="11dp"
             android:layout_marginStart="2dp"
             android:background="@drawable/widget_bar_active" />
 
-        <View
+        <ImageView
             android:layout_width="3dp"
-            android:layout_height="20dp"
+            android:layout_height="15dp"
             android:layout_marginStart="2dp"
             android:background="@drawable/widget_bar_active" />
 
-        <View
-            android:layout_width="3dp"
-            android:layout_height="14dp"
-            android:layout_marginStart="2dp"
-            android:background="@drawable/widget_bar_active" />
-
-        <View
+        <ImageView
             android:layout_width="3dp"
             android:layout_height="18dp"
             android:layout_marginStart="2dp"
             android:background="@drawable/widget_bar_active" />
 
-        <View
+        <ImageView
             android:layout_width="3dp"
-            android:layout_height="22dp"
-            android:layout_marginStart="2dp"
-            android:background="@drawable/widget_bar_active" />
-
-        <View
-            android:layout_width="3dp"
-            android:layout_height="12dp"
+            android:layout_height="10dp"
             android:layout_marginStart="2dp"
             android:background="@drawable/widget_bar_idle" />
 
-        <View
+        <ImageView
             android:layout_width="3dp"
-            android:layout_height="19dp"
+            android:layout_height="16dp"
             android:layout_marginStart="2dp"
             android:background="@drawable/widget_bar_idle" />
 
-        <View
+        <ImageView
             android:layout_width="3dp"
-            android:layout_height="14dp"
+            android:layout_height="11dp"
             android:layout_marginStart="2dp"
             android:background="@drawable/widget_bar_idle" />
 
-        <View
+        <ImageView
             android:layout_width="3dp"
-            android:layout_height="24dp"
+            android:layout_height="20dp"
             android:layout_marginStart="2dp"
             android:background="@drawable/widget_bar_idle" />
         </LinearLayout>

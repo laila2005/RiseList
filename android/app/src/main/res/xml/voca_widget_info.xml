@@ -1,9 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  The capture card needs real height: wordmark, icon row, divider, a two-line
+  heading, the waveform and the hint stack to roughly 170dp. Declared too
+  short, the launcher hands it a cell it cannot fit, the waveform row is
+  squeezed until every bar is centre-clipped to the same dash, and the hint
+  falls off the bottom — which is exactly what the first build on the device
+  did.
+
+  targetCellWidth/Height are API 31+; minWidth/minHeight carry older
+  launchers.
+-->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="110dp"
-    android:minHeight="110dp"
-    android:minResizeWidth="110dp"
-    android:minResizeHeight="110dp"
+    android:minWidth="180dp"
+    android:minHeight="180dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="3"
+    android:minResizeWidth="150dp"
+    android:minResizeHeight="150dp"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/voca_widget"
     android:resizeMode="horizontal|vertical"
