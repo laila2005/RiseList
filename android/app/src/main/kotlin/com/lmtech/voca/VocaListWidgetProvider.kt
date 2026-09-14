@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.RemoteViews
-import android.graphics.Color
 import es.antonborri.home_widget.HomeWidgetProvider
 
 class VocaListWidgetProvider : HomeWidgetProvider() {
@@ -20,19 +19,12 @@ class VocaListWidgetProvider : HomeWidgetProvider() {
         for (appWidgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.voca_list_widget)
 
-            // Read preferences
-            val bgColor = widgetData.getLong("widget_bg_color", Color.parseColor("#E6000000").toLong()).toInt()
-            val textColor = widgetData.getLong("widget_text_color", Color.WHITE.toLong()).toInt()
-            val opacityLong = widgetData.getLong("widget_opacity", java.lang.Double.doubleToRawLongBits(0.8))
-            val opacity = java.lang.Double.longBitsToDouble(opacityLong).toFloat()
-            // In Android, we can just use setInt for background color
-            // Combine opacity with bgColor
-            val alphaInt = (opacity * 255).toInt().coerceIn(0, 255)
-            val colorWithAlpha = Color.argb(alphaInt, Color.red(bgColor), Color.green(bgColor), Color.blue(bgColor))
-            
-            views.setInt(R.id.widget_root, "setBackgroundColor", colorWithAlpha)
-            views.setTextColor(R.id.widget_title, textColor)
-            views.setTextColor(R.id.widget_empty_text, textColor)
+            WidgetStyle.applyCard(views, R.id.widget_card_fill, widgetData)
+
+            val textColor = WidgetStyle.textColor(widgetData)
+            views.setTextColor(R.id.widget_title, WidgetStyle.dim(textColor, 0.85f))
+            views.setTextColor(R.id.widget_date, WidgetStyle.dim(textColor, 0.20f))
+            views.setTextColor(R.id.widget_empty_text, WidgetStyle.dim(textColor, 0.54f))
 
             // The layout's own strings follow the device locale. The app has
             // its own in-app language setting, which can differ, so prefer
@@ -44,6 +36,10 @@ class VocaListWidgetProvider : HomeWidgetProvider() {
             widgetData.getString("widget_empty", null)?.let {
                 views.setTextViewText(R.id.widget_empty_text, it)
             }
+            // Formatted in Dart rather than here: a date is the one piece of
+            // chrome that would otherwise silently follow the device locale
+            // and print Western digits on an Arabic widget.
+            views.setTextViewText(R.id.widget_date, widgetData.getString("widget_date", "") ?: "")
 
             // Set up RemoteViewsService for ListView
             val intent = Intent(context, VocaWidgetService::class.java).apply {
@@ -79,6 +75,21 @@ class VocaListWidgetProvider : HomeWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_title, headerPendingIntent)
+
+            // The empty state invites a tap, so it has to answer one — straight
+            // into the recorder, which is the thing it is asking for.
+            val emptyIntent = Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                data = Uri.parse("voca://route/voice?autostart=true")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val emptyPendingIntent = PendingIntent.getActivity(
+                context,
+                1,
+                emptyIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_empty_text, emptyPendingIntent)
 
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }

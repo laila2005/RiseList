@@ -883,10 +883,16 @@ class LAr extends L {
   String get widgetMyTasks => 'مهامي';
 
   @override
-  String get widgetEmpty => 'لا مهام اليوم!';
+  String get widgetEmpty => 'مفيش خطة لسه.\nاضغط واحكي يومك.';
 
   @override
   String get widgetTapToPlan => 'اضغط لتخطيط يومك';
+
+  @override
+  String get widgetCaptureTitle => 'احكي اللي في دماغك';
+
+  @override
+  String get widgetTapToBegin => 'اضغط للبدء';
 
   @override
   String get settingsSpokenSummary => 'نطق الملخّص';

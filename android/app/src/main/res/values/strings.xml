@@ -7,8 +7,13 @@
     <!-- Widget chrome. Overridden at runtime by the app's own language
          choice (see VocaListWidgetProvider); these are the fallback for
          before the app has ever synced. -->
+    <!-- The wordmark on both widgets. A brand name, so it is not translated. -->
+    <string name="widget_wordmark" translatable="false">RiseList</string>
+    <string name="widget_capture_title">Capture your thoughts</string>
+    <string name="widget_tap_to_begin">Tap to begin</string>
+
     <string name="widget_my_tasks">My Tasks</string>
-    <string name="widget_empty">No tasks for today!</string>
+    <string name="widget_empty">Nothing planned yet.\nTap to speak your day.</string>
     <string name="widget_tap_to_plan">Tap to plan your day</string>
 
     <!-- Launcher long-press shortcuts and Assistant App Actions. -->

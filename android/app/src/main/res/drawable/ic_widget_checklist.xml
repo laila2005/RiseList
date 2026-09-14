@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ported from the Figma design's inline SVG (viewBox 0 0 46 56). Two ticked
+     rows and one empty one, which is the same "two done, three to go" story
+     the list widget tells. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="38dp"
+    android:height="46dp"
+    android:viewportWidth="46"
+    android:viewportHeight="56">
+
+    <!-- Tinted header band. Drawn before the outline so the stroke sits on top. -->
+    <path
+        android:pathData="M2,10 A8,8 0 0 1 10,2 L36,2 A8,8 0 0 1 44,10 L44,12 L2,12 Z"
+        android:fillColor="#64C8FF"
+        android:fillAlpha="0.16" />
+
+    <path
+        android:pathData="M10,2 L36,2 A8,8 0 0 1 44,10 L44,46 A8,8 0 0 1 36,54 L10,54 A8,8 0 0 1 2,46 L2,10 A8,8 0 0 1 10,2 Z"
+        android:strokeColor="#64C8FF"
+        android:strokeAlpha="0.82"
+        android:strokeWidth="2" />
+
+    <!-- Row 1 — ticked -->
+    <path
+        android:pathData="M12.5,20 L15.5,20 A2.5,2.5 0 0 1 18,22.5 L18,25.5 A2.5,2.5 0 0 1 15.5,28 L12.5,28 A2.5,2.5 0 0 1 10,25.5 L10,22.5 A2.5,2.5 0 0 1 12.5,20 Z"
+        android:fillColor="#64C8FF"
+        android:fillAlpha="0.18"
+        android:strokeColor="#64C8FF"
+        android:strokeAlpha="0.72"
+        android:strokeWidth="1.5" />
+    <path
+        android:pathData="M12,24 L14,26.5 L18,21"
+        android:strokeColor="#64C8FF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M22,24 L36,24"
+        android:strokeColor="#64C8FF"
+        android:strokeAlpha="0.38"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round" />
+
+    <!-- Row 2 — ticked -->
+    <path
+        android:pathData="M12.5,32 L15.5,32 A2.5,2.5 0 0 1 18,34.5 L18,37.5 A2.5,2.5 0 0 1 15.5,40 L12.5,40 A2.5,2.5 0 0 1 10,37.5 L10,34.5 A2.5,2.5 0 0 1 12.5,32 Z"
+        android:fillColor="#64C8FF"
+        android:fillAlpha="0.18"
+        android:strokeColor="#64C8FF"
+        android:strokeAlpha="0.72"
+        android:strokeWidth="1.5" />
+    <path
+        android:pathData="M12,36 L14,38.5 L18,33"
+        android:strokeColor="#64C8FF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M22,36 L32,36"
+        android:strokeColor="#64C8FF"
+        android:strokeAlpha="0.38"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round" />
+
+    <!-- Row 3 — still to do -->
+    <path
+        android:pathData="M12.5,44 L15.5,44 A2.5,2.5 0 0 1 18,46.5 L18,49.5 A2.5,2.5 0 0 1 15.5,52 L12.5,52 A2.5,2.5 0 0 1 10,49.5 L10,46.5 A2.5,2.5 0 0 1 12.5,44 Z"
+        android:strokeColor="#64C8FF"
+        android:strokeAlpha="0.35"
+        android:strokeWidth="1.5" />
+    <path
+        android:pathData="M22,48 L38,48"
+        android:strokeColor="#64C8FF"
+        android:strokeAlpha="0.22"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round" />
+</vector>

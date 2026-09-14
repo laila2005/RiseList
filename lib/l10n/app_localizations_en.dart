@@ -852,10 +852,16 @@ class LEn extends L {
   String get widgetMyTasks => 'My Tasks';
 
   @override
-  String get widgetEmpty => 'No tasks for today!';
+  String get widgetEmpty => 'Nothing planned yet.\nTap to speak your day.';
 
   @override
   String get widgetTapToPlan => 'Tap to plan your day';
+
+  @override
+  String get widgetCaptureTitle => 'Capture your thoughts';
+
+  @override
+  String get widgetTapToBegin => 'Tap to begin';
 
   @override
   String get settingsSpokenSummary => 'Speak a summary';

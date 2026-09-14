@@ -18,31 +18,22 @@ class VocaWidgetProvider : HomeWidgetProvider() {
         for (appWidgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.voca_widget)
 
-            // Read preferences
-            val bgColor = widgetData.getLong("widget_bg_color", android.graphics.Color.parseColor("#E6000000").toLong()).toInt()
-            val textColor = widgetData.getLong("widget_text_color", android.graphics.Color.WHITE.toLong()).toInt()
-            val opacityLong = widgetData.getLong("widget_opacity", java.lang.Double.doubleToRawLongBits(0.8))
-            val opacity = java.lang.Double.longBitsToDouble(opacityLong).toFloat()
-            
-            val alphaInt = (opacity * 255).toInt().coerceIn(0, 255)
-            val colorWithAlpha = android.graphics.Color.argb(
-                alphaInt, 
-                android.graphics.Color.red(bgColor), 
-                android.graphics.Color.green(bgColor), 
-                android.graphics.Color.blue(bgColor)
-            )
-            
-            views.setInt(R.id.widget_root, "setBackgroundColor", colorWithAlpha)
-            views.setTextColor(R.id.widget_text, textColor)
-            views.setTextColor(R.id.widget_icon, textColor)
+            WidgetStyle.applyCard(views, R.id.widget_card_fill, widgetData)
 
-            // Prefer the app's in-app language over the device locale that
-            // the layout's own string resource follows.
-            widgetData.getString("widget_tap_to_plan", null)?.let {
+            val textColor = WidgetStyle.textColor(widgetData)
+            views.setTextColor(R.id.widget_text, WidgetStyle.dim(textColor, 0.90f))
+            views.setTextColor(R.id.widget_hint, WidgetStyle.dim(textColor, 0.20f))
+
+            // The layout's own strings follow the *device* locale, while the
+            // app has its own language setting that can differ. Prefer what
+            // Dart sent; fall back to the resource before the first sync.
+            widgetData.getString("widget_capture_title", null)?.let {
                 views.setTextViewText(R.id.widget_text, it)
             }
+            widgetData.getString("widget_tap_to_begin", null)?.let {
+                views.setTextViewText(R.id.widget_hint, it)
+            }
 
-            // Intent to open the app with a specific deep link or route
             val intent = Intent(context, MainActivity::class.java).apply {
                 action = Intent.ACTION_VIEW
                 data = Uri.parse("voca://route/voice?autostart=true")

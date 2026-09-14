@@ -1,30 +1,226 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+  The voice capture widget, ported from the Figma design.
+
+  One honest departure: the design is glassmorphic (`backdrop-filter:
+  blur(28px)`), and a home-screen widget cannot blur the wallpaper behind it
+  — there is no RemoteViews API for it at any API level. The translucent fill
+  plus the hairline rim is the closest faithful approximation, and it still
+  reads as glass over a photo wallpaper.
+
+  The fill is an ImageView rather than a background so the user's colour and
+  opacity settings can tint it (setColorFilter is remotable from API 16;
+  setBackgroundTintList would need API 31 and minSdk here is 23). The rim is a
+  separate layer above it so a tint cannot flatten it into the fill.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:layout_height="match_parent">
 
-    <!-- Assuming standard android icon since we don't have a specific mic drawable in Android resources.
-         Wait, I can use android:drawable/ic_btn_speak_now or similar, but just text is safer if we don't copy the icon over. Let me copy the icon if possible or use a generic one. -->
-    <TextView
-        android:id="@+id/widget_icon"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="🎤"
-        android:textSize="32sp"
-        android:layout_marginBottom="8dp"/>
+    <ImageView
+        android:id="@+id/widget_card_fill"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_card_fill"
+        android:contentDescription="@null" />
 
-    <TextView
-        android:id="@+id/widget_text"
-        android:layout_width="wrap_content"
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_card_stroke"
+        android:contentDescription="@null" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/widget_tap_to_plan"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp"
-        android:textStyle="bold"
-        android:gravity="center" />
-</LinearLayout>
+        android:layout_gravity="center_vertical"
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp">
+
+        <TextView
+            android:id="@+id/widget_wordmark"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/widget_wordmark"
+            android:textSize="9sp"
+            android:textStyle="bold"
+            android:textAllCaps="true"
+            android:letterSpacing="0.2"
+            android:textColor="#A6A08CFF"
+            android:layout_marginBottom="10dp" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="10dp">
+
+            <ImageView
+                android:layout_width="34dp"
+                android:layout_height="42dp"
+                android:src="@drawable/ic_widget_mic"
+                android:contentDescription="@null" />
+
+            <View
+                android:layout_width="4dp"
+                android:layout_height="4dp"
+                android:layout_marginStart="11dp"
+                android:background="@drawable/widget_dot_bright" />
+
+            <View
+                android:layout_width="4dp"
+                android:layout_height="4dp"
+                android:layout_marginStart="5dp"
+                android:background="@drawable/widget_dot_mid" />
+
+            <View
+                android:layout_width="4dp"
+                android:layout_height="4dp"
+                android:layout_marginStart="5dp"
+                android:background="@drawable/widget_dot_dim" />
+
+            <ImageView
+                android:layout_width="32dp"
+                android:layout_height="39dp"
+                android:layout_marginStart="11dp"
+                android:src="@drawable/ic_widget_checklist"
+                android:contentDescription="@null" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/widget_divider" />
+
+        <TextView
+            android:id="@+id/widget_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/widget_capture_title"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="#E6FFFFFF"
+            android:gravity="center"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:layout_marginBottom="9dp" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:layout_marginBottom="9dp">
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="10dp"
+            android:background="@drawable/widget_bar_idle" />
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="16dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_bar_idle" />
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="12dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_bar_idle" />
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_bar_idle" />
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="15dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_bar_idle" />
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="26dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_bar_idle" />
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="11dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_bar_active" />
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="20dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_bar_active" />
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="14dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_bar_active" />
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="18dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_bar_active" />
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_bar_active" />
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="12dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_bar_idle" />
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="19dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_bar_idle" />
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="14dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_bar_idle" />
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_bar_idle" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/widget_tap_to_begin"
+            android:textSize="9sp"
+            android:letterSpacing="0.04"
+            android:textColor="#33FFFFFF"
+            android:gravity="center"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
+</FrameLayout>

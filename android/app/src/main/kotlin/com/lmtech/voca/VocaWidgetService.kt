@@ -4,6 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.StrikethroughSpan
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 
@@ -18,7 +21,13 @@ class VocaWidgetFactory(private val context: Context) : RemoteViewsService.Remot
     private var tasks = mutableListOf<TaskItem>()
     private var textColor = Color.WHITE
 
-    data class TaskItem(val id: String, val title: String, val category: String, val priority: String)
+    data class TaskItem(
+        val id: String,
+        val title: String,
+        val category: String,
+        val priority: String,
+        val done: Boolean,
+    )
 
     override fun onCreate() {
         // Init
@@ -37,7 +46,18 @@ class VocaWidgetFactory(private val context: Context) : RemoteViewsService.Remot
                 if (line.trim().isEmpty()) continue
                 val parts = line.split("|")
                 if (parts.size >= 4) {
-                    tasks.add(TaskItem(parts[0], parts[1], parts[2], parts[3]))
+                    // The done flag is a fifth field appended later; a payload
+                    // written by an older build simply has no fifth part, and
+                    // everything in it was undone by definition.
+                    tasks.add(
+                        TaskItem(
+                            parts[0],
+                            parts[1],
+                            parts[2],
+                            parts[3],
+                            parts.getOrNull(4) == "1",
+                        )
+                    )
                 }
             }
         }
@@ -53,13 +73,25 @@ class VocaWidgetFactory(private val context: Context) : RemoteViewsService.Remot
 
     override fun getViewAt(position: Int): RemoteViews {
         if (position >= tasks.size) return RemoteViews(context.packageName, R.layout.voca_widget_list_item)
-        
+
         val task = tasks[position]
         val views = RemoteViews(context.packageName, R.layout.voca_widget_list_item)
-        
-        views.setTextViewText(R.id.item_text, task.title)
-        views.setTextColor(R.id.item_text, textColor)
-        views.setTextColor(R.id.item_icon, textColor)
+
+        if (task.done) {
+            // A StrikethroughSpan rather than setPaintFlags: RemoteViews only
+            // permits reflective calls into methods marked @RemotableViewMethod,
+            // and setPaintFlags is not one. Standard spans are Parcelable and
+            // survive the trip to the launcher process intact.
+            val struck = SpannableString(task.title)
+            struck.setSpan(StrikethroughSpan(), 0, struck.length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+            views.setTextViewText(R.id.item_text, struck)
+            views.setTextColor(R.id.item_text, WidgetStyle.dim(textColor, 0.30f))
+            views.setImageViewResource(R.id.item_check, R.drawable.widget_check_on)
+        } else {
+            views.setTextViewText(R.id.item_text, task.title)
+            views.setTextColor(R.id.item_text, WidgetStyle.dim(textColor, 0.78f))
+            views.setImageViewResource(R.id.item_check, R.drawable.widget_check_off)
+        }
 
         // Set fill-in intent for deep linking
         val fillInIntent = Intent().apply {

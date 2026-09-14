@@ -1546,7 +1546,7 @@ abstract class L {
   /// No description provided for @widgetEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No tasks for today!'**
+  /// **'Nothing planned yet.\nTap to speak your day.'**
   String get widgetEmpty;
 
   /// No description provided for @widgetTapToPlan.
@@ -1554,6 +1554,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Tap to plan your day'**
   String get widgetTapToPlan;
+
+  /// No description provided for @widgetCaptureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture your thoughts'**
+  String get widgetCaptureTitle;
+
+  /// No description provided for @widgetTapToBegin.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to begin'**
+  String get widgetTapToBegin;
 
   /// No description provided for @settingsSpokenSummary.
   ///

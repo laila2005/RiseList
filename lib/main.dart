@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:home_widget/home_widget.dart';
+import 'package:intl/intl.dart';
 import 'package:quick_actions/quick_actions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -198,8 +199,12 @@ void _wireHomeWidgetSync(ProviderContainer container) {
     final now = DateTime.now();
 
     final visible = tasks.where((t) {
-      if (t.isDone) return false;
-      if (scope == 'all') return true;
+      // Completed tasks belong on the widget when the scope is today — the
+      // notebook design ticks them off in place, and seeing the morning's
+      // work struck through is most of what makes it feel like a page you
+      // are working down. Under 'all' they are still excluded: that scope
+      // has no date bound, so every task ever finished would pile up in it.
+      if (scope == 'all') return !t.isDone;
       final d = t.scheduledStart ?? t.dueDate;
       if (d == null) return false;
       return d.year == now.year && d.month == now.month && d.day == now.day;
@@ -211,7 +216,8 @@ void _wireHomeWidgetSync(ProviderContainer container) {
     final sb = StringBuffer();
     for (final t in visible.take(20)) {
       final title = t.title.replaceAll(RegExp(r'[|\n\r]'), ' ');
-      sb.writeln('${t.id}|$title|${t.category}|${t.priority}');
+      sb.writeln(
+          '${t.id}|$title|${t.category}|${t.priority}|${t.isDone ? 1 : 0}');
     }
     // The language is part of what the widget renders, so it belongs in the
     // dedupe key. Without it, switching to Arabic changed nothing until the
@@ -233,6 +239,23 @@ void _wireHomeWidgetSync(ProviderContainer container) {
     await HomeWidget.saveWidgetData<String>('widget_empty', l.widgetEmpty);
     await HomeWidget.saveWidgetData<String>(
         'widget_tap_to_plan', l.widgetTapToPlan);
+    await HomeWidget.saveWidgetData<String>(
+        'widget_capture_title', l.widgetCaptureTitle);
+    await HomeWidget.saveWidgetData<String>(
+        'widget_tap_to_begin', l.widgetTapToBegin);
+    // Formatted here rather than in Kotlin: `DateFormat` follows the app's
+    // own language, while a Java `Locale.getDefault()` on the widget side
+    // would follow the device and print "Sep 15" on an Arabic widget.
+    // Guarded because `DateFormat` throws when `intl` has no symbol data for
+    // the locale, and this runs in an unawaited future where the throw would
+    // simply stop the widget updating with nothing to show for it.
+    String date;
+    try {
+      date = DateFormat.MMMd(code).format(now);
+    } catch (_) {
+      date = DateFormat.MMMd('en').format(now);
+    }
+    await HomeWidget.saveWidgetData<String>('widget_date', date);
 
     await HomeWidget.updateWidget(name: 'VocaListWidgetProvider');
     await HomeWidget.updateWidget(name: 'VocaWidgetProvider');
