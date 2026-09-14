@@ -6,4 +6,10 @@
     <string name="widget_my_tasks">مهامي</string>
     <string name="widget_empty">لا مهام اليوم!</string>
     <string name="widget_tap_to_plan">اضغط لتخطيط يومك</string>
+
+    <!-- Launcher long-press shortcuts and Assistant App Actions. -->
+    <string name="shortcut_speak_short">احكي يومك</string>
+    <string name="shortcut_speak_long">خطّط يومك بصوتك</string>
+    <string name="shortcut_week_short">خطّط الأسبوع</string>
+    <string name="shortcut_week_long">خطّط أسبوعك كله بصوتك</string>
 </resources>

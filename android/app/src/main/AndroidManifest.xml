@@ -39,6 +39,11 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="voca" android:host="route" />
             </intent-filter>
+
+            <!-- Assistant App Actions + launcher long-press shortcuts. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
         <meta-data
             android:name="flutterEmbedding"

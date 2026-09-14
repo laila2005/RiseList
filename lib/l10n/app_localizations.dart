@@ -1560,6 +1560,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Read the plan aloud when it\'s ready'**
   String get settingsSpokenSummarySub;
+
+  /// No description provided for @settingsAutoStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start recording instantly'**
+  String get settingsAutoStart;
+
+  /// No description provided for @settingsAutoStartSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Tile, widget, briefing and Assistant open straight into recording'**
+  String get settingsAutoStartSub;
+
+  /// No description provided for @notifGoodMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'☀️ Good morning!'**
+  String get notifGoodMorning;
+
+  /// No description provided for @notifWeeklyReview.
+  ///
+  /// In en, this message translates to:
+  /// **'🗓️ Weekly review'**
+  String get notifWeeklyReview;
+
+  /// No description provided for @briefingBodyWithTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 task planned today — tap to plan the rest.} other{{count} tasks planned today — tap to plan the rest.}}'**
+  String briefingBodyWithTasks(int count);
+
+  /// No description provided for @notifWeeklyReviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to see your progress and what\'s coming up.'**
+  String get notifWeeklyReviewBody;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

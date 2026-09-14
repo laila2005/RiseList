@@ -20,7 +20,14 @@ enum _Phase { idle, recording, processing, error }
 
 class VoiceScreen extends ConsumerStatefulWidget {
   final bool autoStart;
-  const VoiceScreen({super.key, this.autoStart = false});
+
+  /// Opens straight into "this week" mode, for the launcher shortcut.
+  final bool planWeek;
+  const VoiceScreen({
+    super.key,
+    this.autoStart = false,
+    this.planWeek = false,
+  });
 
   @override
   ConsumerState<VoiceScreen> createState() => _VoiceScreenState();
@@ -30,9 +37,16 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
   @override
   void initState() {
     super.initState();
+    _planWeek = widget.planWeek;
     _refreshQueued();
+    // The shortcut asked to start; the user's setting decides whether it does.
+    // Opening a live microphone unprompted is exactly wrong in a lecture, so
+    // this stays switchable even though it is the app's whole premise.
     if (widget.autoStart) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (ref.read(settingsProvider).autoStartRecording) _start();
+      });
     }
   }
   static const _maxRecording = Duration(minutes: 8);

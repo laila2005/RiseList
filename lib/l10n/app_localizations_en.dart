@@ -859,4 +859,32 @@ class LEn extends L {
 
   @override
   String get settingsSpokenSummarySub => 'Read the plan aloud when it\'s ready';
+
+  @override
+  String get settingsAutoStart => 'Start recording instantly';
+
+  @override
+  String get settingsAutoStartSub =>
+      'Tile, widget, briefing and Assistant open straight into recording';
+
+  @override
+  String get notifGoodMorning => '☀️ Good morning!';
+
+  @override
+  String get notifWeeklyReview => '🗓️ Weekly review';
+
+  @override
+  String briefingBodyWithTasks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tasks planned today — tap to plan the rest.',
+      one: '1 task planned today — tap to plan the rest.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifWeeklyReviewBody =>
+      'Tap to see your progress and what\'s coming up.';
 }

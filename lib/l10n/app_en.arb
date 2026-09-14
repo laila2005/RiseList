@@ -294,5 +294,12 @@
   "widgetEmpty": "No tasks for today!",
   "widgetTapToPlan": "Tap to plan your day",
   "settingsSpokenSummary": "Speak a summary",
-  "settingsSpokenSummarySub": "Read the plan aloud when it's ready"
+  "settingsSpokenSummarySub": "Read the plan aloud when it's ready",
+  "settingsAutoStart": "Start recording instantly",
+  "settingsAutoStartSub": "Tile, widget, briefing and Assistant open straight into recording",
+  "notifGoodMorning": "☀️ Good morning!",
+  "notifWeeklyReview": "🗓️ Weekly review",
+  "briefingBodyWithTasks": "{count, plural, =1{1 task planned today — tap to plan the rest.} other{{count} tasks planned today — tap to plan the rest.}}",
+  "@briefingBodyWithTasks": { "placeholders": { "count": { "type": "int" } } },
+  "notifWeeklyReviewBody": "Tap to see your progress and what's coming up."
 }

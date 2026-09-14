@@ -23,6 +23,7 @@ class SettingsScreen extends ConsumerWidget {
     // Read the localised notification body before any await — context must not
     // be used across an async gap.
     final briefingBody = L.of(context).briefingBody;
+    final briefingTitle = L.of(context).notifGoodMorning;
     final uid = ref.read(currentUidProvider);
     if (uid == null) return;
     await ref.read(firestoreServiceProvider).updateSettings(uid, settings.toJson());
@@ -33,7 +34,9 @@ class SettingsScreen extends ConsumerWidget {
       await notif.scheduleMorningBriefing(
         hour: int.tryParse(parts[0]) ?? 7,
         minute: int.tryParse(parts.length > 1 ? parts[1] : '30') ?? 30,
+        title: briefingTitle,
         body: briefingBody,
+        startRecording: settings.autoStartRecording,
       );
     } else {
       await notif.cancelMorningBriefing();
@@ -62,41 +65,41 @@ class SettingsScreen extends ConsumerWidget {
           Card(
             child: Column(
               children: [
-                ListTile(
-                  leading: const Icon(Icons.palette_rounded),
-                  title: Text(l.settingsTheme),
-                  trailing: DropdownButton<String>(
-                    value: settings.themeMode,
-                    underline: const SizedBox.shrink(),
-                    items: [
-                      DropdownMenuItem(value: 'system', child: Text(l.settingsThemeSystem)),
-                      DropdownMenuItem(value: 'light', child: Text(l.settingsThemeLight)),
-                      DropdownMenuItem(value: 'dark', child: Text(l.settingsThemeDark)),
-                    ],
-                    onChanged: (v) =>
-                        _save(context, ref, settings.copyWith(themeMode: v ?? 'system')),
-                  ),
+                _choiceRow(
+                  context,
+                  icon: Icons.palette_rounded,
+                  title: l.settingsTheme,
+                  value: switch (settings.themeMode) {
+                    'light' => l.settingsThemeLight,
+                    'dark' => l.settingsThemeDark,
+                    _ => l.settingsThemeSystem,
+                  },
+                  options: [
+                    (value: 'system', label: l.settingsThemeSystem),
+                    (value: 'light', label: l.settingsThemeLight),
+                    (value: 'dark', label: l.settingsThemeDark),
+                  ],
+                  onChanged: (v) =>
+                      _save(context, ref, settings.copyWith(themeMode: v)),
                 ),
-                ListTile(
-                  leading: const Icon(Icons.translate_rounded),
-                  title: Text(l.settingsLanguage),
-                  trailing: DropdownButton<String>(
-                    value: settings.languageCode,
-                    underline: const SizedBox.shrink(),
-                    items: [
-                      DropdownMenuItem(
-                        value: 'system',
-                        child: Text(l.settingsLanguageSystem),
-                      ),
-                      // Language names stay in their own language — that is
-                      // how a person scanning for their language finds it.
-                      const DropdownMenuItem(
-                          value: 'en', child: Text('English')),
-                      const DropdownMenuItem(
-                          value: 'ar', child: Text('العربية')),
-                    ],
-                    onChanged: (v) => _save(context, ref, settings.copyWith(languageCode: v ?? 'system')),
-                  ),
+                _choiceRow(
+                  context,
+                  icon: Icons.translate_rounded,
+                  title: l.settingsLanguage,
+                  value: switch (settings.languageCode) {
+                    'en' => 'English',
+                    'ar' => 'العربية',
+                    _ => l.settingsLanguageSystem,
+                  },
+                  // Language names stay in their own language — that is how a
+                  // person scanning for their language finds it.
+                  options: [
+                    (value: 'system', label: l.settingsLanguageSystem),
+                    (value: 'en', label: 'English'),
+                    (value: 'ar', label: 'العربية'),
+                  ],
+                  onChanged: (v) =>
+                      _save(context, ref, settings.copyWith(languageCode: v)),
                 ),
               ],
             ),
@@ -114,20 +117,22 @@ class SettingsScreen extends ConsumerWidget {
                   onChanged: (v) =>
                       _save(context, ref, settings.copyWith(remindersEnabled: v)),
                 ),
-                ListTile(
-                  enabled: settings.remindersEnabled,
-                  leading: const Icon(Icons.timer_rounded),
-                  title: Text(l.settingsRemindBefore),
-                  trailing: DropdownButton<int>(
-                    value: settings.reminderLeadMinutes,
-                    underline: const SizedBox.shrink(),
-                    items: const [5, 10, 15, 30, 60]
-                        .map((m) =>
-                            DropdownMenuItem(value: m, child: Text(l.settingsMinutes(m))))
-                        .toList(),
-                    onChanged: settings.remindersEnabled
-                        ? (v) => _save(context, ref, settings.copyWith(reminderLeadMinutes: v ?? 15))
-                        : null,
+                Opacity(
+                  opacity: settings.remindersEnabled ? 1 : 0.4,
+                  child: IgnorePointer(
+                    ignoring: !settings.remindersEnabled,
+                    child: _choiceRow(
+                      context,
+                      icon: Icons.timer_rounded,
+                      title: l.settingsRemindBefore,
+                      value: l.settingsMinutes(settings.reminderLeadMinutes),
+                      options: [
+                        for (final m in const [5, 10, 15, 30, 60])
+                          (value: '$m', label: l.settingsMinutes(m)),
+                      ],
+                      onChanged: (v) => _save(context, ref,
+                          settings.copyWith(reminderLeadMinutes: int.parse(v))),
+                    ),
                   ),
                 ),
                 SwitchListTile(
@@ -173,6 +178,14 @@ class SettingsScreen extends ConsumerWidget {
                       _save(context, ref, settings.copyWith(motivationEnabled: v)),
                 ),
                 SwitchListTile(
+                  secondary: const Icon(Icons.bolt_rounded),
+                  title: Text(l.settingsAutoStart),
+                  subtitle: Text(l.settingsAutoStartSub),
+                  value: settings.autoStartRecording,
+                  onChanged: (v) => _save(
+                      context, ref, settings.copyWith(autoStartRecording: v)),
+                ),
+                SwitchListTile(
                   secondary: const Icon(Icons.record_voice_over_rounded),
                   title: Text(l.settingsSpokenSummary),
                   subtitle: Text(l.settingsSpokenSummarySub),
@@ -184,8 +197,13 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 18),
-          _sectionTitle(l.settingsSectionCategories, Icons.label_rounded),
-          Card(
+          // Collapsed by default. These two are management screens rather than
+          // settings — they were two thirds of the scrolling, and nobody edits
+          // their categories on the way to changing a reminder time.
+          _collapsible(
+            context,
+            title: l.settingsSectionCategories,
+            icon: Icons.label_rounded,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -221,8 +239,10 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 18),
-          _sectionTitle(l.settingsSectionRoutines, Icons.auto_awesome_rounded),
-          Card(
+          _collapsible(
+            context,
+            title: l.settingsSectionRoutines,
+            icon: Icons.auto_awesome_rounded,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -456,6 +476,99 @@ class SettingsScreen extends ConsumerWidget {
           TaskCategory(name: name, colorHex: hex),
         );
   }
+
+
+  /// A settings row whose value sits on the right without crushing the title.
+  ///
+  /// `ListTile` gives `trailing` its intrinsic width, so a `DropdownButton`
+  /// showing "System default" left "Language" wrapping mid-word — and worse on
+  /// a large system font scale, which is common. This caps the value, ellipses
+  /// it, and moves the menu onto the whole row.
+  Widget _choiceRow(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String value,
+    required List<({String value, String label})> options,
+    required ValueChanged<String> onChanged,
+  }) =>
+      ListTile(
+        leading: Icon(icon),
+        title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+        trailing: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 150),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  value,
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              const Icon(Icons.arrow_drop_down_rounded),
+            ],
+          ),
+        ),
+        onTap: () async {
+          final picked = await showModalBottomSheet<String>(
+            context: context,
+            showDragHandle: true,
+            builder: (ctx) => SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final o in options)
+                    ListTile(
+                      title: Text(o.label),
+                      trailing: o.value == value
+                          ? const Icon(Icons.check_rounded,
+                              color: AppColors.primary)
+                          : null,
+                      onTap: () => Navigator.pop(ctx, o.value),
+                    ),
+                ],
+              ),
+            ),
+          );
+          if (picked != null) onChanged(picked);
+        },
+      );
+
+  /// A section that starts closed, for the parts of settings that are really
+  /// management screens.
+  Widget _collapsible(
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required Widget child,
+  }) =>
+      Card(
+        clipBehavior: Clip.antiAlias,
+        child: Theme(
+          // The default divider on an ExpansionTile fights the Card border.
+          data: ThemeData(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            leading: Icon(icon, size: 20, color: AppColors.primary),
+            // Explicit colours: the default collapsed title is a muted grey
+            // that all but disappeared on the dark card.
+            collapsedTextColor: Theme.of(context).colorScheme.onSurface,
+            textColor: AppColors.primary,
+            collapsedIconColor: Theme.of(context).colorScheme.onSurface,
+            iconColor: AppColors.primary,
+            title: Text(
+              title,
+              style: const TextStyle(
+                  fontWeight: FontWeight.w700, fontSize: 14.5),
+            ),
+            childrenPadding: EdgeInsets.zero,
+            children: [child],
+          ),
+        ),
+      );
 
   Widget _sectionTitle(String t, IconData icon) => Padding(
         padding: const EdgeInsets.fromLTRB(6, 0, 0, 10),

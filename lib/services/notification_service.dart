@@ -206,20 +206,25 @@ class NotificationService {
   Future<void> scheduleMorningBriefing({
     required int hour,
     required int minute,
+    required String title,
     required String body,
+    bool startRecording = true,
   }) async {
     await init();
     final when = _nextInstanceOf(hour, minute);
     try {
       await _plugin.zonedSchedule(
         id: _briefingId,
-        title: '☀️ Good morning!',
+        title: title,
         body: body,
         scheduledDate: when,
         notificationDetails: _briefingDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.time,
-        payload: 'route:/voice',
+        // The whole point of the app is that waking up and talking costs no
+        // taps. `autostart` makes the briefing open the recorder rather than a
+        // screen with a button on it.
+        payload: startRecording ? 'route:/voice?autostart=true' : 'route:/voice',
       );
     } catch (e) {
       debugPrint('Failed to schedule briefing: $e');
@@ -253,7 +258,7 @@ class NotificationService {
   );
 
   /// Schedule a weekly review notification on Sunday at 18:00 (6 PM).
-  Future<void> scheduleWeeklyReview() async {
+  Future<void> scheduleWeeklyReview({required String title, required String body}) async {
     await init();
     final now = tz.TZDateTime.now(tz.local);
     var scheduled =
@@ -272,8 +277,8 @@ class NotificationService {
     try {
       await _plugin.zonedSchedule(
         id: _weeklyReviewId,
-        title: '🗓️ Weekly Review',
-        body: 'Tap to see your progress and upcoming tasks.',
+        title: title,
+        body: body,
         scheduledDate: scheduled,
         notificationDetails: _reviewDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,

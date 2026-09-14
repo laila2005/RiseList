@@ -13,6 +13,7 @@ _AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => _AppSettings(
   morningBriefingTime: json['morningBriefingTime'] as String? ?? '07:30',
   motivationEnabled: json['motivationEnabled'] as bool? ?? true,
   spokenSummaryEnabled: json['spokenSummaryEnabled'] as bool? ?? true,
+  autoStartRecording: json['autoStartRecording'] as bool? ?? true,
   morningBriefingEnabled: json['morningBriefingEnabled'] as bool? ?? true,
   remindersEnabled: json['remindersEnabled'] as bool? ?? true,
   routines:
@@ -30,6 +31,7 @@ Map<String, dynamic> _$AppSettingsToJson(_AppSettings instance) =>
       'morningBriefingTime': instance.morningBriefingTime,
       'motivationEnabled': instance.motivationEnabled,
       'spokenSummaryEnabled': instance.spokenSummaryEnabled,
+      'autoStartRecording': instance.autoStartRecording,
       'morningBriefingEnabled': instance.morningBriefingEnabled,
       'remindersEnabled': instance.remindersEnabled,
       'routines': instance.routines,

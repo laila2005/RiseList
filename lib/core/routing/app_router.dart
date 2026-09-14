@@ -59,6 +59,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/voice',
         builder: (_, state) => VoiceScreen(
           autoStart: state.uri.queryParameters['autostart'] == 'true',
+          // The "Plan the week" launcher shortcut lands here, so the screen
+          // opens already in week mode rather than making the user find the
+          // toggle after they have started talking.
+          planWeek: state.uri.queryParameters['week'] == 'true',
         ),
       ),
       GoRoute(

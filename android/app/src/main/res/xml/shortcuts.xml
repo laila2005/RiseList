@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Google Assistant App Actions, plus the long-press shortcuts on the launcher
+  icon.
+
+  This is what makes "Hey Google, plan my day with RiseList" open the recorder
+  and start listening, without the app holding a microphone open all day. A
+  real wake word would need a foreground service recording continuously — heavy
+  battery cost, a permanent mic indicator, a Play declaration, and aggressive
+  OEM battery managers killing it anyway. The user is already holding the phone
+  and already talking to Assistant, so this reaches the same place for free.
+
+  `actions.intent.CREATE_TASK` is the built-in intent Assistant maps task
+  phrasings onto; the capability sends them all to the same deep link the
+  Quick Settings tile and the widget already use.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <capability android:name="actions.intent.CREATE_TASK">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.lmtech.voca"
+            android:targetClass="com.lmtech.voca.MainActivity">
+            <!-- Same route the tile uses, so there is one entry point to keep
+                 working rather than three. Whether it actually starts
+                 recording is the user's `autoStartRecording` setting; the
+                 shortcut only asks. -->
+            <parameter
+                android:name="task.name"
+                android:key="q" />
+            <extra
+                android:name="deepLink"
+                android:value="voca://route/voice?autostart=true" />
+        </intent>
+    </capability>
+
+    <!-- Long-press the launcher icon. Free, and it is the fastest path for
+         anyone who does not use Assistant. -->
+    <shortcut
+        android:shortcutId="speak_day"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_speak_short"
+        android:shortcutLongLabel="@string/shortcut_speak_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.lmtech.voca"
+            android:targetClass="com.lmtech.voca.MainActivity"
+            android:data="voca://route/voice?autostart=true" />
+        <categories android:name="android.shortcut.conversation" />
+        <capability-binding android:key="actions.intent.CREATE_TASK" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="plan_week"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_week_short"
+        android:shortcutLongLabel="@string/shortcut_week_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.lmtech.voca"
+            android:targetClass="com.lmtech.voca.MainActivity"
+            android:data="voca://route/voice?autostart=true&amp;week=true" />
+    </shortcut>
+</shortcuts>

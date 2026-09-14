@@ -294,5 +294,12 @@
   "widgetEmpty": "لا مهام اليوم!",
   "widgetTapToPlan": "اضغط لتخطيط يومك",
   "settingsSpokenSummary": "نطق الملخّص",
-  "settingsSpokenSummarySub": "اقرأ الخطة بصوت عالٍ لما تكون جاهزة"
+  "settingsSpokenSummarySub": "اقرأ الخطة بصوت عالٍ لما تكون جاهزة",
+  "settingsAutoStart": "ابدأ التسجيل فورًا",
+  "settingsAutoStartSub": "الويدجت والتذكير والمساعد يفتحوا التسجيل على طول",
+  "notifGoodMorning": "☀️ صباح الخير!",
+  "notifWeeklyReview": "🗓️ مراجعة الأسبوع",
+  "briefingBodyWithTasks": "{count, plural, zero{مفيش مهام النهارده — اضغط لتخطيط يومك.} one{مهمة واحدة النهارده — اضغط لتكمّل خطتك.} two{مهمتان النهارده — اضغط لتكمّل خطتك.} few{{count} مهام النهارده — اضغط لتكمّل خطتك.} many{{count} مهمة النهارده — اضغط لتكمّل خطتك.} other{{count} مهمة النهارده — اضغط لتكمّل خطتك.}}",
+  "@briefingBodyWithTasks": { "placeholders": { "count": { "type": "int" } } },
+  "notifWeeklyReviewBody": "اضغط لتشوف تقدمك واللي جاي."
 }

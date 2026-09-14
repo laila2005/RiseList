@@ -24,6 +24,16 @@ abstract class AppSettings with _$AppSettings {
     /// unwelcome in a lecture or on a bus, and Arabic voice data is missing on
     /// many budget phones, so it needs to be switchable.
     @Default(true) bool spokenSummaryEnabled,
+
+    /// Start recording the moment the voice screen is opened from a shortcut
+    /// — the Quick Settings tile, the home-screen widget, the morning briefing
+    /// or Google Assistant.
+    ///
+    /// This is the point of the app: you wake up, you talk, nothing is tapped.
+    /// It is a setting because opening the recorder unprompted is exactly wrong
+    /// if you are in a lecture. Off means those entry points still jump
+    /// straight to the voice screen, they just wait for you to tap.
+    @Default(true) bool autoStartRecording,
     @Default(true) bool morningBriefingEnabled,
     @Default(true) bool remindersEnabled,
     @Default({}) Map<String, String> routines,

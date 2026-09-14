@@ -87,7 +87,13 @@ Future<void> _startBackgroundServices(ProviderContainer container) async {
   notif.onSelectRoute = (route) => container.read(routerProvider).go(route);
 
   _wireMorningBriefing(container, notif);
-  unawaited(notif.scheduleWeeklyReview());
+  {
+    final l = lookupL(Locale(_widgetLocale(container)));
+    unawaited(notif.scheduleWeeklyReview(
+      title: l.notifWeeklyReview,
+      body: l.notifWeeklyReviewBody,
+    ));
+  }
 
   // Cold start: a notification tap or a home-widget tap can each ask for a
   // specific route. A widget launch wins because it is the more explicit
@@ -146,12 +152,15 @@ void _wireMorningBriefing(
     }
     final parts = settings.morningBriefingTime.split(':');
     final count = container.read(todayTasksProvider).length;
+    // Localised, and it opens the recorder rather than a screen with a button
+    // on it — which is the entire premise of the app.
+    final l = lookupL(Locale(_widgetLocale(container)));
     await notif.scheduleMorningBriefing(
       hour: int.tryParse(parts[0]) ?? 7,
       minute: int.tryParse(parts.length > 1 ? parts[1] : '30') ?? 30,
-      body: count > 0
-          ? 'You have $count task(s) planned today — tap to plan your day.'
-          : 'Tap to plan your day with your voice.',
+      title: l.notifGoodMorning,
+      body: count > 0 ? l.briefingBodyWithTasks(count) : l.briefingBody,
+      startRecording: settings.autoStartRecording,
     );
   }
 

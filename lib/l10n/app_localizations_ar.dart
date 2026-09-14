@@ -890,4 +890,35 @@ class LAr extends L {
 
   @override
   String get settingsSpokenSummarySub => 'اقرأ الخطة بصوت عالٍ لما تكون جاهزة';
+
+  @override
+  String get settingsAutoStart => 'ابدأ التسجيل فورًا';
+
+  @override
+  String get settingsAutoStartSub =>
+      'الويدجت والتذكير والمساعد يفتحوا التسجيل على طول';
+
+  @override
+  String get notifGoodMorning => '☀️ صباح الخير!';
+
+  @override
+  String get notifWeeklyReview => '🗓️ مراجعة الأسبوع';
+
+  @override
+  String briefingBodyWithTasks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مهمة النهارده — اضغط لتكمّل خطتك.',
+      many: '$count مهمة النهارده — اضغط لتكمّل خطتك.',
+      few: '$count مهام النهارده — اضغط لتكمّل خطتك.',
+      two: 'مهمتان النهارده — اضغط لتكمّل خطتك.',
+      one: 'مهمة واحدة النهارده — اضغط لتكمّل خطتك.',
+      zero: 'مفيش مهام النهارده — اضغط لتخطيط يومك.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifWeeklyReviewBody => 'اضغط لتشوف تقدمك واللي جاي.';
 }

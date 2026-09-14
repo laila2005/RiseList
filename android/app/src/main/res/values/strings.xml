@@ -10,4 +10,10 @@
     <string name="widget_my_tasks">My Tasks</string>
     <string name="widget_empty">No tasks for today!</string>
     <string name="widget_tap_to_plan">Tap to plan your day</string>
+
+    <!-- Launcher long-press shortcuts and Assistant App Actions. -->
+    <string name="shortcut_speak_short">Speak your day</string>
+    <string name="shortcut_speak_long">Plan your day with your voice</string>
+    <string name="shortcut_week_short">Plan the week</string>
+    <string name="shortcut_week_long">Plan your whole week with your voice</string>
 </resources>
