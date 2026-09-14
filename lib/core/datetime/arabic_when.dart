@@ -149,22 +149,28 @@ const Map<String, int> _weekdays = {
   'الاحد': DateTime.sunday,
 };
 
-/// Part-of-day → default hour, used when no clock time is given.
-const Map<String, int> _partsOfDay = {
-  'الفجر': 5,
-  'الصبح': 8,
-  'الصباح': 8,
-  'صباحا': 8,
-  'الضهر': 13, // Egyptian ض spelling — no library covers this one
-  'الظهر': 13,
-  'الظهيره': 13,
-  'العصر': 16,
-  'المغرب': 18,
-  'بالليل': 20,
-  'الليل': 20,
-  'المسا': 20,
-  'المساء': 20,
-  'مساء': 20,
+/// Part-of-day → (default hour, hour the part stops being "now").
+///
+/// The window matters. Said at 20:48, "بالليل" means *tonight* — but a bare
+/// time that has already passed is normally pushed to tomorrow, which would
+/// file it a day late. If the current hour is still inside the part's window,
+/// the day stays today even though the default hour has gone. "الصبح" said at
+/// 20:48 is outside the morning window, so that one does roll to tomorrow.
+const Map<String, ({int hour, int until})> _partsOfDay = {
+  'الفجر': (hour: 5, until: 7),
+  'الصبح': (hour: 8, until: 12),
+  'الصباح': (hour: 8, until: 12),
+  'صباحا': (hour: 8, until: 12),
+  'الضهر': (hour: 13, until: 16), // Egyptian ض spelling — no library covers this one
+  'الظهر': (hour: 13, until: 16),
+  'الظهيره': (hour: 13, until: 16),
+  'العصر': (hour: 16, until: 18),
+  'المغرب': (hour: 18, until: 20),
+  'بالليل': (hour: 20, until: 24),
+  'الليل': (hour: 20, until: 24),
+  'المسا': (hour: 20, until: 24),
+  'المساء': (hour: 20, until: 24),
+  'مساء': (hour: 20, until: 24),
 };
 
 /// Words that mean "the coming one", used with weekdays and cycles.
@@ -180,13 +186,13 @@ const Map<String, int> _englishWeekdays = {
   'sunday': DateTime.sunday,
 };
 
-const Map<String, int> _englishParts = {
-  'morning': 8,
-  'noon': 13,
-  'afternoon': 16,
-  'evening': 20,
-  'tonight': 20,
-  'night': 20,
+const Map<String, ({int hour, int until})> _englishParts = {
+  'morning': (hour: 8, until: 12),
+  'noon': (hour: 13, until: 16),
+  'afternoon': (hour: 16, until: 18),
+  'evening': (hour: 20, until: 24),
+  'tonight': (hour: 20, until: 24),
+  'night': (hour: 20, until: 24),
 };
 
 // ---------------------------------------------------------------------------
@@ -236,8 +242,12 @@ ResolvedWhen? resolveArabicWhen(String? raw, {DateTime? now}) {
       .add(Duration(days: dayOffset ?? 0))
       .add(Duration(hours: timeOfDay.hour, minutes: timeOfDay.minute));
 
-  // No day was named and the time has already gone: they mean tomorrow.
-  if (dayOffset == null && !candidate.isAfter(current)) {
+  // No day was named and the time has already gone: they mean tomorrow —
+  // unless it came from a part of day we are still inside. "بالليل" said at
+  // 20:48 means tonight, not tomorrow night.
+  final stillInWindow =
+      timeOfDay.until != null && current.hour < timeOfDay.until!;
+  if (dayOffset == null && !candidate.isAfter(current) && !stillInWindow) {
     candidate = candidate.add(const Duration(days: 1));
   }
 
@@ -336,7 +346,7 @@ int? _findWeekdayOffset(String text, DateTime now, {required bool wantsNext}) {
 }
 
 /// A clock time, or a part-of-day default, or null.
-({int hour, int minute})? _findTimeOfDay(String text) {
+({int hour, int minute, int? until})? _findTimeOfDay(String text) {
   final meridiem = _findMeridiem(text);
 
   // "5:30", "١٧:٤٥" (already folded to ASCII by normalizeArabic).
@@ -345,7 +355,7 @@ int? _findWeekdayOffset(String text, DateTime now, {required bool wantsNext}) {
     final h = int.parse(colon.group(1)!);
     final m = int.parse(colon.group(2)!);
     if (h <= 23 && m <= 59) {
-      return (hour: _applyMeridiem(h, meridiem), minute: m);
+      return (hour: _applyMeridiem(h, meridiem), minute: m, until: null);
     }
   }
 
@@ -372,7 +382,22 @@ int? _findWeekdayOffset(String text, DateTime now, {required bool wantsNext}) {
       m = 40;
       h = h == 0 ? 23 : h - 1;
     }
-    return (hour: _applyMeridiem(h, meridiem), minute: m);
+    return (hour: _applyMeridiem(h, meridiem), minute: m, until: null);
+  }
+
+  // "قبل ٥" / "before 5" — a deadline. Very common, and matched by nothing
+  // above because there is no الساعة and no colon. Bare "قبل" with a digit is
+  // unambiguous enough; "قبل ما" and similar carry no number and are skipped.
+  final deadline = RegExp(r'قبل\s*(\d{1,2})|before\s+(\d{1,2})').firstMatch(text);
+  if (deadline != null) {
+    final raw = deadline.group(1) ?? deadline.group(2)!;
+    final h = int.parse(raw);
+    if (h <= 23) {
+      // Bare hours in a deadline are afternoon far more often than dawn:
+      // "قبل ٥" is 5pm. Only treat it as morning if they said so.
+      final pm = meridiem ?? (h >= 1 && h <= 7);
+      return (hour: _applyMeridiem(h, pm), minute: 0, until: null);
+    }
   }
 
   // "5pm", "5 pm".
@@ -383,7 +408,8 @@ int? _findWeekdayOffset(String text, DateTime now, {required bool wantsNext}) {
     if (h <= 12) {
       return (
         hour: _applyMeridiem(h, englishMeridiemHour.group(2) == 'pm'),
-        minute: 0
+        minute: 0,
+        until: null,
       );
     }
   }
@@ -392,11 +418,14 @@ int? _findWeekdayOffset(String text, DateTime now, {required bool wantsNext}) {
   final partKeys = _partsOfDay.keys.toList()
     ..sort((a, b) => b.length.compareTo(a.length));
   for (final key in partKeys) {
-    if (text.contains(key)) return (hour: _partsOfDay[key]!, minute: 0);
+    final part = _partsOfDay[key];
+    if (part != null && text.contains(key)) {
+      return (hour: part.hour, minute: 0, until: part.until);
+    }
   }
   for (final entry in _englishParts.entries) {
     if (RegExp('\\b${entry.key}\\b').hasMatch(text)) {
-      return (hour: entry.value, minute: 0);
+      return (hour: entry.value.hour, minute: 0, until: entry.value.until);
     }
   }
 
