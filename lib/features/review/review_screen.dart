@@ -36,7 +36,13 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     super.initState();
     _drafts = [...widget.args.drafts];
     _keys = [for (final _ in _drafts) UniqueKey()];
-    _speakSummary();
+    // Not called directly from initState: it reads `Localizations`, and
+    // depending on an inherited widget before initState completes is a
+    // framework error (hard assert in debug, undefined in release). By the
+    // first frame the context is safe and the widget is mounted.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _speakSummary();
+    });
   }
 
   Future<void> _speakSummary() async {
@@ -45,9 +51,21 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     // The summary is spoken in whatever language the UI is in; an Arabic
     // sentence read by an en-US voice is unintelligible.
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    await _tts.setLanguage(isArabic ? 'ar' : 'en-US');
-    await _tts.setSpeechRate(0.5);
-    await _tts.speak(text);
+    final tag = isArabic ? 'ar' : 'en-US';
+
+    // Android ships the engine but not every voice: Arabic voice data is
+    // often absent on budget phones, and `setLanguage` then silently leaves
+    // the previous voice selected — so an Arabic sentence comes out read by
+    // an English voice, which is worse than silence. Say nothing instead.
+    try {
+      if (await _tts.isLanguageAvailable(tag) != true) return;
+      await _tts.setLanguage(tag);
+      await _tts.setSpeechRate(0.5);
+      await _tts.speak(text);
+    } catch (_) {
+      // A missing or misbehaving TTS engine must never break the screen the
+      // user came here to use.
+    }
   }
 
   @override
