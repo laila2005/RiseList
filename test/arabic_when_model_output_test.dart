@@ -25,8 +25,9 @@ void main() {
   });
 
   test('a leading conjunction does not break the clock', () {
-    // "والجيم الساعة ٦" — the model kept the "و".
-    expect(at('والجيم الساعة ٦'), DateTime(2026, 9, 15, 6, 0));
+    // "والجيم الساعة ٦" — the model kept the "و". A bare 6 is the evening:
+    // nobody goes to the gym at 6 a.m. without saying "الصبح".
+    expect(at('والجيم الساعة ٦'), DateTime(2026, 9, 15, 18, 0));
   });
 
   test('a mangled deadline still finds the hour, and reads it as PM', () {

@@ -382,7 +382,12 @@ int? _findWeekdayOffset(String text, DateTime now, {required bool wantsNext}) {
       m = 40;
       h = h == 0 ? 23 : h - 1;
     }
-    return (hour: _applyMeridiem(h, meridiem), minute: m, until: null);
+    // A bare hour carries no meridiem, and people do not speak in 24-hour
+    // time. 1-7 said without qualification is the afternoon or evening —
+    // "الجيم الساعة ٦" is 6 PM, and someone who means dawn says "الصبح". 8-11
+    // stay morning, which is when lectures and work actually start.
+    final pm = meridiem ?? (h >= 1 && h <= 7);
+    return (hour: _applyMeridiem(h, pm), minute: m, until: null);
   }
 
   // "قبل ٥" / "before 5" — a deadline. Very common, and matched by nothing
