@@ -1,4 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/task.dart';
@@ -90,8 +92,38 @@ class FirestoreService {
   Task _taskFromDoc(QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
       Task.fromJson(doc.data()).copyWith(id: doc.id);
 
+  /// Sends a write without waiting for the server.
+  ///
+  /// Firestore applies a write to the local cache immediately and every
+  /// listener sees it at once — but the Future it returns does **not** complete
+  /// until the *server* acknowledges. Awaiting one therefore blocks the UI on
+  /// the network, and with offline persistence on it never completes at all
+  /// while offline.
+  ///
+  /// Observed on a real device (OPPO CPH2505, Wi-Fi, 14 Sep 2026): confirming 7
+  /// parsed tasks sat on "Saving…" for over two minutes. The tasks were already
+  /// in the local cache the whole time; only the spinner was waiting.
+  ///
+  /// So writes are fire-and-forget and the local cache is what the UI reads.
+  /// Failures are reported rather than swallowed — Firestore retries on its own
+  /// and persists the queue across restarts, so a failure here means something
+  /// worse than a dropped connection.
+  void _write(Future<void> op, String what) {
+    op.catchError((Object e, StackTrace s) {
+      if (kDebugMode) {
+        debugPrint('firestore write failed ($what): $e');
+      } else {
+        FirebaseCrashlytics.instance
+            .recordError(e, s, reason: 'firestore write: $what');
+      }
+    });
+  }
+
+  /// Returns the new id. The id is generated client-side, so it is valid
+  /// immediately and does not depend on the write reaching the server.
   Future<String> addTask(String uid, Task task) async {
-    final ref = await _tasksRef(uid).add(task.toJson());
+    final ref = _tasksRef(uid).doc();
+    _write(ref.set(task.toJson()), 'addTask');
     return ref.id;
   }
 
@@ -104,7 +136,7 @@ class FirestoreService {
       ids.add(ref.id);
       batch.set(ref, task.toJson());
     }
-    await batch.commit();
+    _write(batch.commit(), 'addTasks(${tasks.length})');
     return ids;
   }
 
@@ -114,7 +146,7 @@ class FirestoreService {
       final ref = _tasksRef(uid).doc(task.id);
       batch.update(ref, task.toJson());
     }
-    await batch.commit();
+    _write(batch.commit(), 'updateTasksBatch(${tasks.length})');
   }
 
   Future<void> updateTask(String uid, Task task) =>
@@ -125,11 +157,19 @@ class FirestoreService {
 
   /// Toggle completion. On completion, also advances the streak.
   Future<void> setCompleted(String uid, Task task, bool done) async {
-    await _tasksRef(uid).doc(task.id).update({
-      'status': done ? 'done' : 'pending',
-      'completedAt': done ? FieldValue.serverTimestamp() : null,
-    });
-    if (done) await _advanceStreak(uid);
+    _write(
+      _tasksRef(uid).doc(task.id).update({
+        'status': done ? 'done' : 'pending',
+        'completedAt': done ? FieldValue.serverTimestamp() : null,
+      }),
+      'setCompleted',
+    );
+    // Ticking a checkbox is the most frequent action in the app; it must never
+    // wait on a round trip. The streak runs in a transaction, and Firestore
+    // transactions are *not* persisted offline — so this one is best-effort by
+    // nature. Offline the tick still lands locally and the streak catches up on
+    // the next completion with a connection.
+    if (done) _write(_advanceStreak(uid), 'advanceStreak');
   }
 
   Future<void> _advanceStreak(String uid) async {
