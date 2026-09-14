@@ -12,6 +12,9 @@ class LEn extends L {
   String get appTagline => 'Speak your day. We organize it.';
 
   @override
+  String get actionAdd => 'Add';
+
+  @override
   String get actionCancel => 'Cancel';
 
   @override

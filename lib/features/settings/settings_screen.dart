@@ -462,7 +462,7 @@ class SettingsScreen extends ConsumerWidget {
               onPressed: () => Navigator.pop(ctx), child: Text(l.actionCancel)),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-              child: const Text('Add')),
+              child: Text(l.actionAdd)),
         ],
       ),
     );
@@ -548,25 +548,26 @@ class SettingsScreen extends ConsumerWidget {
   }) =>
       Card(
         clipBehavior: Clip.antiAlias,
-        child: Theme(
-          // The default divider on an ExpansionTile fights the Card border.
-          data: ThemeData(dividerColor: Colors.transparent),
-          child: ExpansionTile(
-            leading: Icon(icon, size: 20, color: AppColors.primary),
-            // Explicit colours: the default collapsed title is a muted grey
-            // that all but disappeared on the dark card.
-            collapsedTextColor: Theme.of(context).colorScheme.onSurface,
-            textColor: AppColors.primary,
-            collapsedIconColor: Theme.of(context).colorScheme.onSurface,
-            iconColor: AppColors.primary,
-            title: Text(
-              title,
-              style: const TextStyle(
-                  fontWeight: FontWeight.w700, fontSize: 14.5),
-            ),
-            childrenPadding: EdgeInsets.zero,
-            children: [child],
+        child: ExpansionTile(
+          leading: Icon(icon, size: 20, color: AppColors.primary),
+          // `shape`/`collapsedShape` are what remove the divider lines that
+          // otherwise fight the Card border. The previous attempt wrapped this
+          // in `Theme(data: ThemeData(dividerColor: transparent))`, which built
+          // a whole new *light* theme for the subtree — so the title, the
+          // chevron and everything inside the expanded body fell back to
+          // light-mode defaults and turned near-black on the dark card.
+          shape: const Border(),
+          collapsedShape: const Border(),
+          collapsedTextColor: Theme.of(context).colorScheme.onSurface,
+          textColor: AppColors.primary,
+          collapsedIconColor: Theme.of(context).colorScheme.onSurface,
+          iconColor: AppColors.primary,
+          title: Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
           ),
+          childrenPadding: EdgeInsets.zero,
+          children: [child],
         ),
       );
 

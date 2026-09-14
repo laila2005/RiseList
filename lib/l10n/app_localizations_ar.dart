@@ -12,6 +12,9 @@ class LAr extends L {
   String get appTagline => 'تحدّث عن يومك، ونحن ننظّمه.';
 
   @override
+  String get actionAdd => 'إضافة';
+
+  @override
   String get actionCancel => 'إلغاء';
 
   @override

@@ -103,6 +103,12 @@ abstract class L {
   /// **'Speak your day. We organize it.'**
   String get appTagline;
 
+  /// No description provided for @actionAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get actionAdd;
+
   /// No description provided for @actionCancel.
   ///
   /// In en, this message translates to:
