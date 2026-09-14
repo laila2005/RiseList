@@ -106,7 +106,17 @@ voice notes, Arabic to-do, morning planner
 6. Stats / weekly review  → caption: "See your progress"
 7. Home-screen widget  → caption: "Plan from your home screen"
 
-Also required: Feature graphic 1024×500 (brand gradient + logo + tagline "Rise. Speak. Done.").
+Also required: **Feature graphic 1024×500** — done:
+`docs/store/feature_graphic_1024x500.png` (RGB, no alpha, as Play requires).
+Regenerate after any brand change with:
+
+```
+chrome --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=1   --window-size=1024,500 --screenshot=docs/store/feature_graphic_1024x500.png   file:///<abs-path>/docs/store/feature_graphic.html
+```
+
+Deliberately contains no screenshot of the app and no call to action — Play's
+metadata policy disallows both on this asset — and everything meaningful sits
+inside a safe margin, because Play crops the edges on some surfaces.
 
 ## Data Safety form answers
 - Collects: Email address (account; optional — guest sign-in collects none), App activity

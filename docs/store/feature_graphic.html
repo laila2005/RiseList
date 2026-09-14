@@ -1,0 +1,70 @@
+<style>
+  /* Google Play feature graphic — exactly 1024x500, no transparency.
+     Play crops the edges on some surfaces, so everything meaningful stays
+     inside a generous safe area and nothing important sits near a border.
+     No screenshots and no call-to-action text: both are against Play's
+     metadata policy for this asset. */
+  html, body { margin: 0; padding: 0; background: #120f2e; }
+  .fg {
+    width: 1024px; height: 500px; position: relative; overflow: hidden;
+    background: linear-gradient(118deg, #120f2e 0%, #4b3fd4 42%, #6C5CE7 63%, #FD79A8 100%);
+    font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
+    display: flex; align-items: center;
+  }
+  /* Soft light bloom, echoing the in-app header gradient. */
+  .fg::before {
+    content: ''; position: absolute; width: 760px; height: 760px;
+    right: -180px; top: -300px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 62%);
+  }
+  .fg::after {
+    content: ''; position: absolute; width: 520px; height: 520px;
+    left: -160px; bottom: -280px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(253,121,168,.30) 0%, rgba(253,121,168,0) 68%);
+  }
+  .inner {
+    position: relative; z-index: 2;
+    padding: 0 84px; display: flex; align-items: center; gap: 46px;
+  }
+  .mark {
+    width: 150px; height: 150px; flex: 0 0 150px; border-radius: 36px;
+    background: linear-gradient(145deg, #8b7cf0, #FD79A8);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 18px 50px rgba(0,0,0,.34);
+  }
+  /* Waveform — the app's own mic motif, drawn rather than screenshotted. */
+  .bars { display: flex; align-items: center; gap: 9px; height: 74px; }
+  .bars i { display: block; width: 11px; border-radius: 6px; background: #fff; }
+  .b1 { height: 30px } .b2 { height: 58px } .b3 { height: 74px }
+  .b4 { height: 46px } .b5 { height: 22px }
+
+  .copy { color: #fff; }
+  h1 {
+    margin: 0; font-size: 82px; line-height: 1; letter-spacing: -2.5px;
+    font-weight: 800; text-shadow: 0 4px 24px rgba(0,0,0,.22);
+  }
+  .tag {
+    margin: 16px 0 0; font-size: 29px; font-weight: 600;
+    color: rgba(255,255,255,.95); letter-spacing: -.3px;
+  }
+  .ar {
+    margin: 12px 0 0; font-size: 26px; font-weight: 500; direction: rtl;
+    color: rgba(255,255,255,.80);
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+  }
+</style>
+
+<div class="fg">
+  <div class="inner">
+    <div class="mark">
+      <div class="bars">
+        <i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i>
+      </div>
+    </div>
+    <div class="copy">
+      <h1>RiseList</h1>
+      <p class="tag">Speak your day. We organize it.</p>
+      <p class="ar">احكي يومك، وإحنا نرتّبه</p>
+    </div>
+  </div>
+</div>
