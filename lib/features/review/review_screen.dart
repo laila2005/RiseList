@@ -84,6 +84,10 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final tasks = <Task>[];
     for (var i = 0; i < _drafts.length; i++) {
       final d = _drafts[i];
+      // The model no longer calculates dates. It returns the words the user
+      // said and this resolves them locally, which is also what finally routes
+      // a deadline ("قبل ٥") to `dueDate` instead of filing it as a start time.
+      final when = d.resolvedWhen(now: now);
       tasks.add(Task(
         title: d.title,
         notes: d.notes,
@@ -91,10 +95,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         priority: d.priority,
         order: d.order == 0 ? i : d.order,
         subtasks: d.subtasks.map((s) => Subtask(title: s)).toList(),
-        scheduledStart: d.scheduledStartDate,
+        scheduledStart: when.scheduledStart,
+        dueDate: when.dueDate,
         estimatedMinutes: d.estimatedMinutes,
         status: d.isDone ? TaskStatus.done : TaskStatus.pending,
-        completedAt: d.isDone ? (d.scheduledStartDate ?? now) : null,
+        completedAt:
+            d.isDone ? (when.scheduledStart ?? when.dueDate ?? now) : null,
         createdVia: CreatedVia.voice,
         createdAt: now,
       ));
@@ -269,9 +275,19 @@ class _DraftCard extends StatelessWidget {
                   onChanged: (c) => onChanged(draft.copyWith(category: c)),
                 ),
                 _TimePicker(
-                  value: draft.scheduledStartDate,
+                  // Shows the locally-resolved time, not the raw phrase — the
+                  // user needs to see the actual instant to be able to correct
+                  // it, which is the entire point of this screen.
+                  value: draft.resolvedWhen().scheduledStart ??
+                      draft.resolvedWhen().dueDate,
+                  // Editing it by hand overrides the spoken phrase outright:
+                  // clearing rawWhen stops the resolver from putting the old
+                  // value back on the next rebuild.
                   onChanged: (dt) => onChanged(draft.copyWith(
-                      scheduledStart: dt?.toIso8601String())),
+                    rawWhen: null,
+                    whenKind: dt == null ? 'none' : 'start',
+                    scheduledStart: dt?.toIso8601String(),
+                  )),
                 ),
               ],
             ),

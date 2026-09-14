@@ -22,8 +22,23 @@ export const PARSE_SCHEMA = {
       type: "ARRAY",
       items: {
         type: "OBJECT",
+        // Property order is load-bearing. Generation is autoregressive, so the
+        // model commits to `language` before it writes `title`, and the title
+        // then conditions on that choice. Measured on Llama-3.1-8B against a
+        // real Egyptian code-switched transcript: 5/6 Arabic titles without
+        // this field, 6/6 with it, stable across runs.
         properties: {
-          title: { type: "STRING" },
+          language: {
+            type: "STRING",
+            enum: ["ar", "en"],
+            description:
+              "The language of the utterance. If it contains ANY Arabic at all, this is 'ar'.",
+          },
+          title: {
+            type: "STRING",
+            description:
+              "Written in the language given by `language`. Keep English words the user actually said (assignment, quiz, gym, lecture) in Latin script inside an Arabic title.",
+          },
           notes: { type: "STRING" },
           category: { type: "STRING" },
           priority: { type: "INTEGER", description: "1=High, 2=Medium, 3=Low." },
@@ -31,10 +46,16 @@ export const PARSE_SCHEMA = {
             type: "INTEGER",
             description: "Logical execution order within the day (0, 1, 2...).",
           },
-          scheduledStart: {
+          rawWhen: {
             type: "STRING",
             description:
-              "ISO-8601 string if a specific date/time was mentioned (e.g. '2026-06-28T17:00:00').",
+              "The time expression EXACTLY as the user said it, verbatim ('بكرة الصبح', 'الأسبوع الجاي', 'next week'). Never a calculated date. Empty string if no time was said.",
+          },
+          whenKind: {
+            type: "STRING",
+            enum: ["start", "deadline", "none"],
+            description:
+              "'start' when they begin, 'deadline' when they must finish BY then ('قبل ٥', 'before 5'), 'none' if no time was said.",
           },
           estimatedMinutes: {
             type: "INTEGER",
@@ -52,7 +73,7 @@ export const PARSE_SCHEMA = {
               "If the task is large or complex (e.g., 'prepare for exam', 'clean the house'), break it down into 2-5 actionable subtasks (e.g., 'Read Chapter 1', 'Vacuum').",
           },
         },
-        required: ["title", "category", "priority", "order"],
+        required: ["language", "title", "category", "priority", "order", "rawWhen", "whenKind"],
       },
     },
   },
@@ -95,10 +116,18 @@ export function parsePrompt(
     "You receive a raw, rambling voice brain-dump of everything they need to do.",
     "Turn it into a clean, prioritized, time-scheduled task list.",
     "",
-    "Language rule:",
+    "LANGUAGE — decide this first, for every task:",
     "- The input may be English, Arabic, or a natural mix of both (code-switching), e.g. 'أخلّص الـ assignment الساعة 5'.",
-    "- Write task titles and notes in whichever language DOMINATES the input.",
-    "- Preserve embedded foreign words in a mixed sentence (keep 'assignment', 'gym', 'email' as-is inside an Arabic task if that is how it was said).",
+    // "whichever language DOMINATES" was the original rule and it failed on a
+    // real recording: predominantly Arabic input produced 7/7 English titles.
+    // It asks for a judgement on input that is a mix by design. A mechanical
+    // rule removes the judgement, and is right for this audience — Egyptian
+    // students code-switch English terms INTO an Arabic sentence, not the
+    // reverse.
+    "- If the utterance contains ANY Arabic at all, `language` is \"ar\". Only if it is entirely English is it \"en\".",
+    "- The `title` MUST be written in the language named by `language`. Do NOT translate an Arabic utterance into English.",
+    "- Keep English words the user actually said (assignment, quiz, gym, lecture) in Latin script inside the Arabic title.",
+    "- Example: input 'بكرة الصبح عندي lecture الساعة ٩' → language \"ar\", title 'حضور الـ lecture'. NOT 'Attend lecture'.",
     "- Never drop a task just because a word was unclear; infer the intended meaning.",
   ];
 
@@ -131,11 +160,21 @@ export function parsePrompt(
     "- EXHAUSTIVE EXTRACTION: Extract EVERY single distinct task mentioned in the audio. Do not omit tasks or over-summarize. A single recording might contain 15-30 tasks. List them all.",
     "- Split the input into discrete, concrete tasks. Merge obvious duplicates.",
     "- If the user says they ALREADY did a task ('I finished my homework', 'X is done'), extract it but set isDone=true.",
-    '- Infer scheduledStart and estimatedMinutes from natural language ("after my 10am lecture", "tonight", "before 5", "next Monday", "بعد المحاضرة", "الساعة 6").',
-    `- Resolve all relative times against the user's current local time: ${nowIso} (UTC offset ${tzOffsetMin} minutes). Output scheduledStart as a LOCAL ISO-8601 datetime with no timezone suffix, or null.` +
+    // The model no longer calculates dates. It was measurably bad at it — on a
+    // real recording "الأسبوع الجاي" became 9am today and "قبل ٥" became 10am —
+    // and a wrong date arrives perfectly schema-valid. The client resolves
+    // `rawWhen` deterministically instead (lib/core/datetime/arabic_when.dart).
+    "- TIME: never calculate a date. Copy the time expression into `rawWhen` EXACTLY as said, verbatim. Do not convert, translate, or turn it into a date.",
+    "- These ALL count as time expressions and MUST be copied into `rawWhen`: days (بكرة، النهاردة، الأسبوع الجاي، tomorrow, next week), parts of day (الصبح، الضهر، العصر، بالليل، morning, tonight), clock times (الساعة ٥، ٦:٣٠، at 6, 5 pm), deadlines (قبل ٥، before 5, by Friday).",
+    "- `whenKind`: \"start\" when they begin, \"deadline\" when they must finish BY then, \"none\" only if no time was said at all.",
+    "- Use rawWhen=\"\" and whenKind=\"none\" ONLY when nothing about timing was said. Never invent a time, and never drop a time that WAS said. A task with no time is correct.",
+    "- Still infer estimatedMinutes from natural language when a duration is mentioned.",
+    // `nowIso` is still passed so the model can reason about relative ordering
+    // and about which day a task belongs to, but it must not emit a timestamp.
+    `- The user's current local time is ${nowIso} (UTC offset ${tzOffsetMin} minutes). Use it only to order tasks sensibly — never to compute a date into rawWhen.` +
       (ctx.planWeek
-        ? " IMPORTANT: The user is planning their entire week. Distribute the tasks across the upcoming 7 days based on their input, rather than assuming tasks are all for today."
-        : " Dates may be days ahead if the user specifies, otherwise default to today."),
+        ? " IMPORTANT: The user is planning their entire week. Spread the tasks across the coming 7 days based on what they said."
+        : ""),
     "- priority: 1 = urgent/deadline-driven, 2 = normal, 3 = low/optional.",
     "- order: a sensible execution order (earliest/most urgent first), starting at 0.",
     `- category: pick from this list when it fits: ${categories.join(", ")}. Only invent a new one if none fit.`,

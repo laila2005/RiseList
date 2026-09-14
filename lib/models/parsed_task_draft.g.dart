@@ -21,6 +21,8 @@ _ParsedTaskDraft _$ParsedTaskDraftFromJson(Map<String, dynamic> json) =>
           const [],
       isDone: json['isDone'] as bool? ?? false,
       scheduledStart: json['scheduledStart'] as String?,
+      rawWhen: json['rawWhen'] as String?,
+      whenKind: json['whenKind'] as String?,
       estimatedMinutes: (json['estimatedMinutes'] as num?)?.toInt(),
     );
 
@@ -35,5 +37,7 @@ Map<String, dynamic> _$ParsedTaskDraftToJson(_ParsedTaskDraft instance) =>
       'subtasks': instance.subtasks,
       'isDone': instance.isDone,
       'scheduledStart': instance.scheduledStart,
+      'rawWhen': instance.rawWhen,
+      'whenKind': instance.whenKind,
       'estimatedMinutes': instance.estimatedMinutes,
     };

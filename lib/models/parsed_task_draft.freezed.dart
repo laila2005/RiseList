@@ -15,8 +15,17 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ParsedTaskDraft {
 
- String? get id; String get title; String get notes; String get category; int get priority; int get order; List<String> get subtasks; bool get isDone;/// ISO-8601, e.g. "2026-06-28T17:00:00".
- String? get scheduledStart; int? get estimatedMinutes;
+ String? get id; String get title; String get notes; String get category; int get priority; int get order; List<String> get subtasks; bool get isDone;/// Legacy: an ISO-8601 instant the model calculated itself, e.g.
+/// "2026-06-28T17:00:00".
+///
+/// Kept so the app keeps working against a backend that has not been
+/// redeployed yet. [rawWhen] supersedes it — models are measurably bad at
+/// date arithmetic, and a wrong date arrives perfectly well-formed.
+ String? get scheduledStart;/// The time expression **verbatim as the user said it** — "بكرة الصبح",
+/// "الأسبوع الجاي", "next week". Resolved on-device by
+/// [resolveArabicWhen], never by the model.
+ String? get rawWhen;/// "start", "deadline" or "none". Absent on a legacy backend.
+ String? get whenKind; int? get estimatedMinutes;
 /// Create a copy of ParsedTaskDraft
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +38,16 @@ $ParsedTaskDraftCopyWith<ParsedTaskDraft> get copyWith => _$ParsedTaskDraftCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ParsedTaskDraft&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.category, category) || other.category == category)&&(identical(other.priority, priority) || other.priority == priority)&&(identical(other.order, order) || other.order == order)&&const DeepCollectionEquality().equals(other.subtasks, subtasks)&&(identical(other.isDone, isDone) || other.isDone == isDone)&&(identical(other.scheduledStart, scheduledStart) || other.scheduledStart == scheduledStart)&&(identical(other.estimatedMinutes, estimatedMinutes) || other.estimatedMinutes == estimatedMinutes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ParsedTaskDraft&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.category, category) || other.category == category)&&(identical(other.priority, priority) || other.priority == priority)&&(identical(other.order, order) || other.order == order)&&const DeepCollectionEquality().equals(other.subtasks, subtasks)&&(identical(other.isDone, isDone) || other.isDone == isDone)&&(identical(other.scheduledStart, scheduledStart) || other.scheduledStart == scheduledStart)&&(identical(other.rawWhen, rawWhen) || other.rawWhen == rawWhen)&&(identical(other.whenKind, whenKind) || other.whenKind == whenKind)&&(identical(other.estimatedMinutes, estimatedMinutes) || other.estimatedMinutes == estimatedMinutes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,title,notes,category,priority,order,const DeepCollectionEquality().hash(subtasks),isDone,scheduledStart,estimatedMinutes);
+int get hashCode => Object.hash(runtimeType,id,title,notes,category,priority,order,const DeepCollectionEquality().hash(subtasks),isDone,scheduledStart,rawWhen,whenKind,estimatedMinutes);
 
 @override
 String toString() {
-  return 'ParsedTaskDraft(id: $id, title: $title, notes: $notes, category: $category, priority: $priority, order: $order, subtasks: $subtasks, isDone: $isDone, scheduledStart: $scheduledStart, estimatedMinutes: $estimatedMinutes)';
+  return 'ParsedTaskDraft(id: $id, title: $title, notes: $notes, category: $category, priority: $priority, order: $order, subtasks: $subtasks, isDone: $isDone, scheduledStart: $scheduledStart, rawWhen: $rawWhen, whenKind: $whenKind, estimatedMinutes: $estimatedMinutes)';
 }
 
 
@@ -49,7 +58,7 @@ abstract mixin class $ParsedTaskDraftCopyWith<$Res>  {
   factory $ParsedTaskDraftCopyWith(ParsedTaskDraft value, $Res Function(ParsedTaskDraft) _then) = _$ParsedTaskDraftCopyWithImpl;
 @useResult
 $Res call({
- String? id, String title, String notes, String category, int priority, int order, List<String> subtasks, bool isDone, String? scheduledStart, int? estimatedMinutes
+ String? id, String title, String notes, String category, int priority, int order, List<String> subtasks, bool isDone, String? scheduledStart, String? rawWhen, String? whenKind, int? estimatedMinutes
 });
 
 
@@ -66,7 +75,7 @@ class _$ParsedTaskDraftCopyWithImpl<$Res>
 
 /// Create a copy of ParsedTaskDraft
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? title = null,Object? notes = null,Object? category = null,Object? priority = null,Object? order = null,Object? subtasks = null,Object? isDone = null,Object? scheduledStart = freezed,Object? estimatedMinutes = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? title = null,Object? notes = null,Object? category = null,Object? priority = null,Object? order = null,Object? subtasks = null,Object? isDone = null,Object? scheduledStart = freezed,Object? rawWhen = freezed,Object? whenKind = freezed,Object? estimatedMinutes = freezed,}) {
   return _then(_self.copyWith(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String?,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -77,6 +86,8 @@ as int,order: null == order ? _self.order : order // ignore: cast_nullable_to_no
 as int,subtasks: null == subtasks ? _self.subtasks : subtasks // ignore: cast_nullable_to_non_nullable
 as List<String>,isDone: null == isDone ? _self.isDone : isDone // ignore: cast_nullable_to_non_nullable
 as bool,scheduledStart: freezed == scheduledStart ? _self.scheduledStart : scheduledStart // ignore: cast_nullable_to_non_nullable
+as String?,rawWhen: freezed == rawWhen ? _self.rawWhen : rawWhen // ignore: cast_nullable_to_non_nullable
+as String?,whenKind: freezed == whenKind ? _self.whenKind : whenKind // ignore: cast_nullable_to_non_nullable
 as String?,estimatedMinutes: freezed == estimatedMinutes ? _self.estimatedMinutes : estimatedMinutes // ignore: cast_nullable_to_non_nullable
 as int?,
   ));
@@ -163,10 +174,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? id,  String title,  String notes,  String category,  int priority,  int order,  List<String> subtasks,  bool isDone,  String? scheduledStart,  int? estimatedMinutes)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? id,  String title,  String notes,  String category,  int priority,  int order,  List<String> subtasks,  bool isDone,  String? scheduledStart,  String? rawWhen,  String? whenKind,  int? estimatedMinutes)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ParsedTaskDraft() when $default != null:
-return $default(_that.id,_that.title,_that.notes,_that.category,_that.priority,_that.order,_that.subtasks,_that.isDone,_that.scheduledStart,_that.estimatedMinutes);case _:
+return $default(_that.id,_that.title,_that.notes,_that.category,_that.priority,_that.order,_that.subtasks,_that.isDone,_that.scheduledStart,_that.rawWhen,_that.whenKind,_that.estimatedMinutes);case _:
   return orElse();
 
 }
@@ -184,10 +195,10 @@ return $default(_that.id,_that.title,_that.notes,_that.category,_that.priority,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? id,  String title,  String notes,  String category,  int priority,  int order,  List<String> subtasks,  bool isDone,  String? scheduledStart,  int? estimatedMinutes)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? id,  String title,  String notes,  String category,  int priority,  int order,  List<String> subtasks,  bool isDone,  String? scheduledStart,  String? rawWhen,  String? whenKind,  int? estimatedMinutes)  $default,) {final _that = this;
 switch (_that) {
 case _ParsedTaskDraft():
-return $default(_that.id,_that.title,_that.notes,_that.category,_that.priority,_that.order,_that.subtasks,_that.isDone,_that.scheduledStart,_that.estimatedMinutes);case _:
+return $default(_that.id,_that.title,_that.notes,_that.category,_that.priority,_that.order,_that.subtasks,_that.isDone,_that.scheduledStart,_that.rawWhen,_that.whenKind,_that.estimatedMinutes);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -204,10 +215,10 @@ return $default(_that.id,_that.title,_that.notes,_that.category,_that.priority,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? id,  String title,  String notes,  String category,  int priority,  int order,  List<String> subtasks,  bool isDone,  String? scheduledStart,  int? estimatedMinutes)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? id,  String title,  String notes,  String category,  int priority,  int order,  List<String> subtasks,  bool isDone,  String? scheduledStart,  String? rawWhen,  String? whenKind,  int? estimatedMinutes)?  $default,) {final _that = this;
 switch (_that) {
 case _ParsedTaskDraft() when $default != null:
-return $default(_that.id,_that.title,_that.notes,_that.category,_that.priority,_that.order,_that.subtasks,_that.isDone,_that.scheduledStart,_that.estimatedMinutes);case _:
+return $default(_that.id,_that.title,_that.notes,_that.category,_that.priority,_that.order,_that.subtasks,_that.isDone,_that.scheduledStart,_that.rawWhen,_that.whenKind,_that.estimatedMinutes);case _:
   return null;
 
 }
@@ -219,7 +230,7 @@ return $default(_that.id,_that.title,_that.notes,_that.category,_that.priority,_
 @JsonSerializable()
 
 class _ParsedTaskDraft extends ParsedTaskDraft {
-  const _ParsedTaskDraft({this.id, required this.title, this.notes = '', this.category = 'Personal', this.priority = 2, this.order = 0, final  List<String> subtasks = const [], this.isDone = false, this.scheduledStart, this.estimatedMinutes}): _subtasks = subtasks,super._();
+  const _ParsedTaskDraft({this.id, required this.title, this.notes = '', this.category = 'Personal', this.priority = 2, this.order = 0, final  List<String> subtasks = const [], this.isDone = false, this.scheduledStart, this.rawWhen, this.whenKind, this.estimatedMinutes}): _subtasks = subtasks,super._();
   factory _ParsedTaskDraft.fromJson(Map<String, dynamic> json) => _$ParsedTaskDraftFromJson(json);
 
 @override final  String? id;
@@ -236,8 +247,19 @@ class _ParsedTaskDraft extends ParsedTaskDraft {
 }
 
 @override@JsonKey() final  bool isDone;
-/// ISO-8601, e.g. "2026-06-28T17:00:00".
+/// Legacy: an ISO-8601 instant the model calculated itself, e.g.
+/// "2026-06-28T17:00:00".
+///
+/// Kept so the app keeps working against a backend that has not been
+/// redeployed yet. [rawWhen] supersedes it — models are measurably bad at
+/// date arithmetic, and a wrong date arrives perfectly well-formed.
 @override final  String? scheduledStart;
+/// The time expression **verbatim as the user said it** — "بكرة الصبح",
+/// "الأسبوع الجاي", "next week". Resolved on-device by
+/// [resolveArabicWhen], never by the model.
+@override final  String? rawWhen;
+/// "start", "deadline" or "none". Absent on a legacy backend.
+@override final  String? whenKind;
 @override final  int? estimatedMinutes;
 
 /// Create a copy of ParsedTaskDraft
@@ -253,16 +275,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ParsedTaskDraft&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.category, category) || other.category == category)&&(identical(other.priority, priority) || other.priority == priority)&&(identical(other.order, order) || other.order == order)&&const DeepCollectionEquality().equals(other._subtasks, _subtasks)&&(identical(other.isDone, isDone) || other.isDone == isDone)&&(identical(other.scheduledStart, scheduledStart) || other.scheduledStart == scheduledStart)&&(identical(other.estimatedMinutes, estimatedMinutes) || other.estimatedMinutes == estimatedMinutes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ParsedTaskDraft&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.category, category) || other.category == category)&&(identical(other.priority, priority) || other.priority == priority)&&(identical(other.order, order) || other.order == order)&&const DeepCollectionEquality().equals(other._subtasks, _subtasks)&&(identical(other.isDone, isDone) || other.isDone == isDone)&&(identical(other.scheduledStart, scheduledStart) || other.scheduledStart == scheduledStart)&&(identical(other.rawWhen, rawWhen) || other.rawWhen == rawWhen)&&(identical(other.whenKind, whenKind) || other.whenKind == whenKind)&&(identical(other.estimatedMinutes, estimatedMinutes) || other.estimatedMinutes == estimatedMinutes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,title,notes,category,priority,order,const DeepCollectionEquality().hash(_subtasks),isDone,scheduledStart,estimatedMinutes);
+int get hashCode => Object.hash(runtimeType,id,title,notes,category,priority,order,const DeepCollectionEquality().hash(_subtasks),isDone,scheduledStart,rawWhen,whenKind,estimatedMinutes);
 
 @override
 String toString() {
-  return 'ParsedTaskDraft(id: $id, title: $title, notes: $notes, category: $category, priority: $priority, order: $order, subtasks: $subtasks, isDone: $isDone, scheduledStart: $scheduledStart, estimatedMinutes: $estimatedMinutes)';
+  return 'ParsedTaskDraft(id: $id, title: $title, notes: $notes, category: $category, priority: $priority, order: $order, subtasks: $subtasks, isDone: $isDone, scheduledStart: $scheduledStart, rawWhen: $rawWhen, whenKind: $whenKind, estimatedMinutes: $estimatedMinutes)';
 }
 
 
@@ -273,7 +295,7 @@ abstract mixin class _$ParsedTaskDraftCopyWith<$Res> implements $ParsedTaskDraft
   factory _$ParsedTaskDraftCopyWith(_ParsedTaskDraft value, $Res Function(_ParsedTaskDraft) _then) = __$ParsedTaskDraftCopyWithImpl;
 @override @useResult
 $Res call({
- String? id, String title, String notes, String category, int priority, int order, List<String> subtasks, bool isDone, String? scheduledStart, int? estimatedMinutes
+ String? id, String title, String notes, String category, int priority, int order, List<String> subtasks, bool isDone, String? scheduledStart, String? rawWhen, String? whenKind, int? estimatedMinutes
 });
 
 
@@ -290,7 +312,7 @@ class __$ParsedTaskDraftCopyWithImpl<$Res>
 
 /// Create a copy of ParsedTaskDraft
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = freezed,Object? title = null,Object? notes = null,Object? category = null,Object? priority = null,Object? order = null,Object? subtasks = null,Object? isDone = null,Object? scheduledStart = freezed,Object? estimatedMinutes = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = freezed,Object? title = null,Object? notes = null,Object? category = null,Object? priority = null,Object? order = null,Object? subtasks = null,Object? isDone = null,Object? scheduledStart = freezed,Object? rawWhen = freezed,Object? whenKind = freezed,Object? estimatedMinutes = freezed,}) {
   return _then(_ParsedTaskDraft(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String?,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -301,6 +323,8 @@ as int,order: null == order ? _self.order : order // ignore: cast_nullable_to_no
 as int,subtasks: null == subtasks ? _self._subtasks : subtasks // ignore: cast_nullable_to_non_nullable
 as List<String>,isDone: null == isDone ? _self.isDone : isDone // ignore: cast_nullable_to_non_nullable
 as bool,scheduledStart: freezed == scheduledStart ? _self.scheduledStart : scheduledStart // ignore: cast_nullable_to_non_nullable
+as String?,rawWhen: freezed == rawWhen ? _self.rawWhen : rawWhen // ignore: cast_nullable_to_non_nullable
+as String?,whenKind: freezed == whenKind ? _self.whenKind : whenKind // ignore: cast_nullable_to_non_nullable
 as String?,estimatedMinutes: freezed == estimatedMinutes ? _self.estimatedMinutes : estimatedMinutes // ignore: cast_nullable_to_non_nullable
 as int?,
   ));
