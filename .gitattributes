@@ -1,0 +1,40 @@
+# Every text file is stored with LF, on every machine.
+#
+# Preventive, not a fix for anything currently broken: the repo already holds
+# LF throughout. It matters because CI regenerates the freezed/json_serializable
+# sources and the l10n bindings and then runs `git diff --exit-code` to prove
+# the committed copies are current. Those generators always write LF, so a
+# single commit made with core.autocrlf=false on Windows would put CRLF in the
+# repo and make that check fail on the Linux runner for every file it
+# regenerates — with a diff that looks like every line changed and no clue why.
+# Stating the intent here takes that whole class of failure off the table, and
+# stops "LF will be replaced by CRLF" on every `git add`.
+* text=auto eol=lf
+
+# Windows shells genuinely need CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Never touched, never diffed.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.jks binary
+*.keystore binary
+*.apk binary
+*.aab binary
+*.so binary
+*.jar binary
+*.zip binary
+*.mp3 binary
+*.mp4 binary
+*.wav binary
+*.aac binary

@@ -10,11 +10,18 @@ jobs:
     name: Analyze & test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
+      # Pinned rather than read from pubspec.yaml. `flutter-version-file`
+      # resolves `environment.flutter`, which this project does not declare —
+      # the action got a null version and failed every run with "Unable to
+      # determine Flutter version for channel: stable version: null" before
+      # any Flutter step could run. Keep this in step with the `flutter`
+      # constraint in pubspec.yaml.
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version-file: pubspec.yaml
+          channel: stable
+          flutter-version: 3.41.4
           cache: true
 
       - run: flutter pub get
@@ -43,8 +50,8 @@ jobs:
     name: Typecheck backend
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
@@ -68,7 +75,7 @@ jobs:
     name: No secrets in source
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # The AI endpoint token used to ship inside every APK as a
       # String.fromEnvironment default. This makes that a build failure
       # rather than something discovered months later.
