@@ -93,11 +93,29 @@ class VocaWidgetFactory(private val context: Context) : RemoteViewsService.Remot
             views.setImageViewResource(R.id.item_check, R.drawable.widget_check_off)
         }
 
-        // Set fill-in intent for deep linking
-        val fillInIntent = Intent().apply {
-            data = Uri.parse("voca://route/task/${task.id}")
-        }
-        views.setOnClickFillInIntent(R.id.item_root, fillInIntent)
+        // Two targets in one row. The checkbox ticks the task off in place;
+        // everything else opens it. The checkbox's fill-in is set on the padded
+        // wrapper rather than the 14dp image, because 14dp is well under the
+        // 48dp minimum touch target and the row underneath would swallow most
+        // attempts to hit it.
+        //
+        // The URI carries the state we want, not "flip it" — a second tap
+        // while the first write is still in flight then lands on the same
+        // answer the user is looking at rather than undoing it.
+        views.setOnClickFillInIntent(
+            R.id.item_check_target,
+            Intent().apply {
+                data = Uri.parse("voca://toggle/${task.id}?done=${if (task.done) 0 else 1}")
+            },
+        )
+        // Deliberately NOT on item_root. A fill-in intent on the item's root
+        // covers the whole row and swallows the checkbox's own tap, so every
+        // tap opened the task and nothing could be ticked. The text view fills
+        // the remaining width, so this loses no usable area.
+        views.setOnClickFillInIntent(
+            R.id.item_text,
+            Intent().apply { data = Uri.parse("voca://route/task/${task.id}") },
+        )
 
         return views
     }

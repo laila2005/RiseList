@@ -14,6 +14,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../firebase_options.dart';
+import 'firestore_service.dart';
 
 @pragma('vm:entry-point')
 void notificationTapBackground(NotificationResponse response) async {
@@ -25,11 +26,12 @@ void notificationTapBackground(NotificationResponse response) async {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
-      final db = FirebaseFirestore.instance;
-      await db.collection('users').doc(user.uid).collection('tasks').doc(taskId).update({
-        'status': 'done',
-        'completedAt': FieldValue.serverTimestamp(),
-      });
+      // Goes through FirestoreService rather than writing the document here,
+      // because the hand-rolled write this replaces skipped the streak
+      // transaction entirely — finishing a task from its reminder was the one
+      // way to complete something without it counting towards the streak.
+      await FirestoreService(FirebaseFirestore.instance)
+          .setCompletedById(user.uid, taskId, true);
     }
   } else if (action == 'snooze_10m') {
     // Wait, snoozing means we need to schedule another notification 10m from now.

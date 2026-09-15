@@ -24,19 +24,31 @@
         android:paddingStart="8dp"
         android:paddingEnd="2dp">
 
-        <ImageView
-            android:id="@+id/item_check"
-            android:layout_width="14dp"
-            android:layout_height="14dp"
-            android:src="@drawable/widget_check_off"
-            android:contentDescription="@null" />
+        <!-- The checkbox's tap target, not the checkbox. 14dp is far below the
+             48dp minimum, and the row behind it would swallow most attempts to
+             hit it — so the padding is what actually receives the tap and
+             carries the toggle fill-in intent. -->
+        <FrameLayout
+            android:id="@+id/item_check_target"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:paddingStart="4dp"
+            android:paddingEnd="12dp">
+
+            <ImageView
+                android:id="@+id/item_check"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center_vertical"
+                android:src="@drawable/widget_check_off"
+                android:contentDescription="@null" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/item_text"
             android:layout_width="0dp"
             android:layout_weight="1"
             android:layout_height="wrap_content"
-            android:layout_marginStart="9dp"
             android:textSize="12sp"
             android:textColor="#C7FFFFFF"
             android:maxLines="1"

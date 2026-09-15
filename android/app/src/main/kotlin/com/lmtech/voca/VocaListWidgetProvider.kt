@@ -49,13 +49,27 @@ class VocaListWidgetProvider : HomeWidgetProvider() {
             views.setRemoteAdapter(R.id.widget_list, intent)
             views.setEmptyView(R.id.widget_list, R.id.widget_empty_text)
 
-            // Set up deep linking template for items
-            // This intent fires when an item in the ListView is clicked
-            val clickIntent = Intent(context, MainActivity::class.java).apply {
-                action = Intent.ACTION_VIEW
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            // Repainting the widget is not enough to refresh the rows. The
+            // RemoteViewsFactory caches what it read in onDataSetChanged and
+            // will happily serve it forever; only this tells it to read the
+            // preferences again. Without it, ticking a task off from the
+            // widget updated the stored payload and changed nothing on screen
+            // — and an edit made inside the app only showed up once the
+            // launcher happened to rebuild the factory.
+            appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.widget_list)
+
+            // One template for the whole collection; each row fills in its own
+            // URI against it. It goes to a broadcast rather than straight to
+            // MainActivity because a row has two jobs now — tick the checkbox
+            // without opening the app, or open the task — and only
+            // VocaWidgetActionReceiver can tell them apart.
+            //
+            // FLAG_MUTABLE is load-bearing: an immutable template ignores every
+            // fill-in intent, so all rows would act on the same task.
+            val clickIntent = Intent(context, VocaWidgetActionReceiver::class.java).apply {
+                action = VocaWidgetActionReceiver.ACTION
             }
-            val clickPendingIntent = PendingIntent.getActivity(
+            val clickPendingIntent = PendingIntent.getBroadcast(
                 context,
                 0,
                 clickIntent,

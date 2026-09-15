@@ -172,6 +172,25 @@ class FirestoreService {
     if (done) _write(_advanceStreak(uid), 'advanceStreak');
   }
 
+  /// Completes a task by id and **waits** for the write to be queued.
+  ///
+  /// [setCompleted] is the UI path: fire-and-forget, because ticking a
+  /// checkbox must never wait on a round trip. This one is for callers with no
+  /// UI and a short life — the widget's background isolate and the
+  /// notification action — where returning early means the isolate is torn
+  /// down before the write leaves.
+  ///
+  /// It also advances the streak, which the notification's own hand-rolled
+  /// Firestore write did not: completing a task from a reminder used to be the
+  /// one way to finish something without it counting.
+  Future<void> setCompletedById(String uid, String taskId, bool done) async {
+    await _tasksRef(uid).doc(taskId).update({
+      'status': done ? 'done' : 'pending',
+      'completedAt': done ? FieldValue.serverTimestamp() : null,
+    });
+    if (done) await _advanceStreak(uid);
+  }
+
   Future<void> _advanceStreak(String uid) async {
     final ref = _userRef(uid);
     await _db.runTransaction((tx) async {

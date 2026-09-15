@@ -89,6 +89,22 @@
             android:name=".VocaWidgetService"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
 
+        <!-- Decides what a tap on a task row does: tick it off in place, or
+             open it. A collection in RemoteViews has only one PendingIntent
+             template, so the two cannot be separated any earlier than here. -->
+        <receiver
+            android:name=".VocaWidgetActionReceiver"
+            android:exported="false" />
+
+        <!-- home_widget's headless Dart runner. Not declared by the plugin's
+             own manifest, so it has to be declared here or ticking a checkbox
+             from the widget silently does nothing. It enqueues WorkManager
+             work, which registers itself — the plugin's HomeWidgetBackgroundService
+             is deprecated and must NOT be declared. -->
+        <receiver
+            android:name="es.antonborri.home_widget.HomeWidgetBackgroundReceiver"
+            android:exported="false" />
+
         <!-- Quick Settings Tile -->
         <service
             android:name=".VocaTileService"

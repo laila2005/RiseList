@@ -21,6 +21,7 @@ import 'models/task.dart';
 import 'firebase_options.dart';
 import 'providers/app_providers.dart';
 import 'services/notification_service.dart';
+import 'services/widget_actions.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -120,6 +121,11 @@ Future<void> _startBackgroundServices(ProviderContainer container) async {
       icon: 'ic_launcher',
     ),
   ]));
+
+  // Lets the widget's checkboxes run in a headless isolate. Registered once
+  // per launch; the handle it stores is what the receiver looks up later, so
+  // it must survive an app that is no longer running.
+  unawaited(HomeWidget.registerInteractivityCallback(widgetBackgroundCallback));
 
   HomeWidget.widgetClicked.listen((uri) {
     if (uri?.host != 'route' || uri!.pathSegments.isEmpty) return;
