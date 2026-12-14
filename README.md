@@ -11,6 +11,8 @@ The backend is **Firebase** (auth, Firestore, and a Cloud Function that holds th
 and enforces spend limits) plus **Google Gemini 2.5 Flash** for the voice parsing. Running
 cost is roughly **$0.005 per voice plan** — about $0.15 per active user per month.
 
+![RiseList landing page showing the voice-first morning planner](docs/screenshots/landing.png)
+
 ---
 
 ## Architecture
